@@ -37,6 +37,17 @@ DATABASE_URL=postgres://huis:huis@127.0.0.1:5432/huis
 
 `make help` lists all commands (`db/up`, `db/down`, `db/psql`, `db/reset`, …).
 
+## Users
+
+There is no sign-up page. Users are created on the command line:
+
+```bash
+laravel user:create          # locally
+./huis-app user:create       # on the server (compiled binary)
+```
+
+It asks for a display name, an email address (used to log in) and a password. For local development, `laravel db:seed` adds a test user: `test@example.com` / `password`.
+
 ## Development
 
 See [AGENTS.md](AGENTS.md) for project layout, commands and conventions. Framework docs for the installed version ship with the `laravel-rust` crate (see `.agents/skills/`).
