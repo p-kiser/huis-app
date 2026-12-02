@@ -1,14 +1,20 @@
 import { Form, Link, usePage } from '@inertiajs/react';
 import { LogOut, Trash2 } from 'lucide-react';
 
+import { relativeTime, useNow } from '../../lib/time';
+
+type List = 'household' | 'personal';
+
 interface Item {
     id: number;
     name: string;
     amount: number;
+    created_at: string;
 }
 
 interface Props {
     items: Item[];
+    list: List;
 }
 
 interface SharedProps {
@@ -16,15 +22,53 @@ interface SharedProps {
     [key: string]: unknown;
 }
 
-export default function Index({ items }: Props) {
+const tabs: { list: List; label: string; href: string }[] = [
+    { list: 'household', label: 'Huis', href: '/items' },
+    { list: 'personal', label: 'Persönlich', href: '/items/personal' },
+];
+
+export default function Index({ items, list }: Props) {
     const { userName } = usePage<SharedProps>().props;
+    const now = useNow();
+    const current = tabs.find((tab) => tab.list === list) ?? tabs[0];
 
     return (
         <main className="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-4 text-zinc-900">
-            <h1 className="text-2xl font-semibold">Postiliste</h1>
+            <header className="flex items-center justify-between gap-3">
+                <h1 className="text-2xl font-semibold">Postiliste</h1>
+                {userName && (
+                    <Link
+                        href="/logout"
+                        method="post"
+                        as="button"
+                        title="Abmelden"
+                        className="flex items-center gap-2 rounded p-2 text-sm text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+                    >
+                        <span>{userName}</span>
+                        <LogOut className="size-5" aria-hidden />
+                        <span className="sr-only">Abmelden</span>
+                    </Link>
+                )}
+            </header>
+
+            <nav className="flex gap-1 rounded-lg bg-zinc-100 p-1" aria-label="Listen">
+                {tabs.map((tab) => (
+                    <Link
+                        key={tab.list}
+                        href={tab.href}
+                        aria-current={tab.list === list ? 'page' : undefined}
+                        className={`grow rounded-md px-3 py-1.5 text-center text-sm font-medium ${
+                            tab.list === list ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500 hover:text-zinc-900'
+                        }`}
+                    >
+                        {tab.label}
+                    </Link>
+                ))}
+            </nav>
 
             <Form
-                action="/items"
+                key={list}
+                action={current.href}
                 method="post"
                 resetOnSuccess={['name', 'amount']}
                 disableWhileProcessing
@@ -54,6 +98,7 @@ export default function Index({ items }: Props) {
                             <button
                                 type="submit"
                                 disabled={processing}
+                                aria-label="Hinzufügen"
                                 className="rounded bg-zinc-900 px-4 py-2 font-medium text-white disabled:opacity-50"
                             >
                                 +
@@ -72,7 +117,10 @@ export default function Index({ items }: Props) {
                     {items.map((item) => (
                         <li key={item.id} className="flex items-center gap-3 py-3">
                             <span className="w-8 text-right text-zinc-500 tabular-nums">{item.amount}×</span>
-                            <span className="grow">{item.name}</span>
+                            <div className="flex grow flex-col">
+                                <span>{item.name}</span>
+                                <span className="text-xs text-zinc-500">{relativeTime(item.created_at, now)}</span>
+                            </div>
                             <Link
                                 href={`/items/${item.id}`}
                                 method="delete"
