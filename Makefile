@@ -5,7 +5,7 @@
 COMPOSE := docker compose
 
 .DEFAULT_GOAL := help
-.PHONY: help check dev migrate db/up db/down db/logs db/psql db/reset
+.PHONY: help check dev migrate test lint db/up db/down db/logs db/psql db/reset
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_/-]+:.*?## ' $(MAKEFILE_LIST) | \
@@ -20,11 +20,20 @@ check: ## Check required tools and versions
 # --------------------------------------------------------------
 # App
 # --------------------------------------------------------------
-dev: db/up ## Start Postgres + app (app server, queue worker, Vite)
+dev: migrate ## Start Postgres, run pending migrations, start app (server, queue worker, Vite)
 	laravel dev
 
 migrate: db/up ## Run database migrations
 	laravel migrate
+
+test: db/up ## Run all tests (Rust + frontend type check)
+	cargo test
+	npm run types:check
+
+lint: ## Lint and format checks, same as CI
+	cargo fmt --check
+	cargo clippy --all-targets -- -D warnings
+	npm run check
 
 # --------------------------------------------------------------
 # Database (Postgres via docker compose)
