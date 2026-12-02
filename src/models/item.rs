@@ -4,6 +4,7 @@ use laravel::time::Timestamp;
 #[model]
 pub struct Item {
     pub id: i64,
+    pub user_id: Option<i64>,
     pub name: String,
     #[default]
     pub amount: i32,
