@@ -1,5 +1,5 @@
-import { Form, Link } from '@inertiajs/react';
-import { Trash2 } from 'lucide-react';
+import { Form, Link, usePage } from '@inertiajs/react';
+import { LogOut, Trash2 } from 'lucide-react';
 
 interface Item {
     id: number;
@@ -11,7 +11,14 @@ interface Props {
     items: Item[];
 }
 
+interface SharedProps {
+    userName: string | null;
+    [key: string]: unknown;
+}
+
 export default function Index({ items }: Props) {
+    const { userName } = usePage<SharedProps>().props;
+
     return (
         <main className="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-4 text-zinc-900">
             <h1 className="text-2xl font-semibold">Postiliste</h1>

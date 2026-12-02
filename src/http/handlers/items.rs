@@ -13,6 +13,7 @@ pub struct NewItem {
     pub amount: i32,
 }
 
+#[laravel::auth::page(home)]
 pub async fn index() -> laravel::Result<Page> {
     let items = Item::query().latest(Item::created_at).get().await?;
 

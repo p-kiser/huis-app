@@ -1,9 +1,16 @@
+use laravel::auth::RedirectIfAuthenticated;
 use laravel::prelude::*;
 
-use crate::http::handlers::items;
+use crate::http::handlers::{items, sessions};
 
 pub fn routes(route: &mut Router) {
     route.redirect("/", "/items");
+
+    route.middleware(RedirectIfAuthenticated).group(|route| {
+        route.get("/login", sessions::create);
+        route.post("/login", sessions::store);
+    });
+    route.post("/logout", sessions::destroy);
 
     route.get("/items", items::index);
     route.post("/items", items::store);
