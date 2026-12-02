@@ -49,3 +49,21 @@ async fn the_amount_must_be_at_least_one(app: Application) {
 
     app.assert_database_empty("items").await;
 }
+
+#[laravel::test]
+async fn a_bought_item_is_removed(app: Application) -> laravel::Result<()> {
+    let item = Item::factory().create().await?;
+
+    app.delete(format!("/items/{}", item.id))
+        .await
+        .assert_redirect_to("/items");
+
+    app.assert_model_missing(&item).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn removing_an_unknown_item_is_not_found(app: Application) {
+    app.delete("/items/999999").await.assert_not_found();
+}

@@ -7,6 +7,7 @@ pub fn routes(route: &mut Router) {
 
     route.get("/items", items::index);
     route.post("/items", items::store);
+    route.delete("/items/{item}", items::destroy);
 
     route.fallback(async || laravel::abort(404));
 }

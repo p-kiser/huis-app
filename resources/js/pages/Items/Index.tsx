@@ -1,4 +1,5 @@
-import { Form } from '@inertiajs/react';
+import { Form, Link } from '@inertiajs/react';
+import { Trash2 } from 'lucide-react';
 
 interface Item {
     id: number;
@@ -62,9 +63,19 @@ export default function Index({ items }: Props) {
             ) : (
                 <ul className="divide-y divide-zinc-200">
                     {items.map((item) => (
-                        <li key={item.id} className="flex items-baseline gap-3 py-3">
+                        <li key={item.id} className="flex items-center gap-3 py-3">
                             <span className="w-8 text-right text-zinc-500 tabular-nums">{item.amount}×</span>
-                            <span>{item.name}</span>
+                            <span className="grow">{item.name}</span>
+                            <Link
+                                href={`/items/${item.id}`}
+                                method="delete"
+                                as="button"
+                                preserveScroll
+                                aria-label={`${item.name} gekauft`}
+                                className="rounded border border-zinc-300 px-3 py-1 text-sm text-zinc-600 hover:bg-zinc-100"
+                            >
+                                <Trash2 className="size-5" aria-hidden />
+                            </Link>
                         </li>
                     ))}
                 </ul>

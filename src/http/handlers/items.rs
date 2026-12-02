@@ -24,3 +24,9 @@ pub async fn store(Valid(input): Valid<NewItem>) -> laravel::Result<Redirect> {
 
     Ok(redirect!(index))
 }
+
+pub async fn destroy(item: Item) -> laravel::Result<Redirect> {
+    item.delete().await?;
+
+    Ok(redirect!(index))
+}
