@@ -1,3 +1,5 @@
+import { Form } from '@inertiajs/react';
+
 interface Item {
     id: number;
     name: string;
@@ -8,18 +10,65 @@ interface Props {
     items: Item[];
 }
 
-// Placeholder: list only.
 export default function Index({ items }: Props) {
     return (
-        <main className="mx-auto max-w-md p-6">
-            <h1 className="mb-4 text-xl font-semibold">Einkaufsliste</h1>
-            <ul>
-                {items.map((item) => (
-                    <li key={item.id}>
-                        {item.amount} × {item.name}
-                    </li>
-                ))}
-            </ul>
+        <main className="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-4 text-zinc-900">
+            <h1 className="text-2xl font-semibold">Postiliste</h1>
+
+            <Form
+                action="/items"
+                method="post"
+                resetOnSuccess={['name', 'amount']}
+                disableWhileProcessing
+                className="flex flex-col gap-2 inert:opacity-50"
+            >
+                {({ errors, processing }) => (
+                    <>
+                        <div className="flex gap-2">
+                            <input
+                                type="number"
+                                name="amount"
+                                defaultValue={1}
+                                min={1}
+                                max={99}
+                                aria-label="Menge"
+                                className="w-16 rounded border border-zinc-300 px-2 py-2"
+                            />
+                            <input
+                                type="text"
+                                name="name"
+                                placeholder="Epfu?"
+                                required
+                                maxLength={100}
+                                aria-label="Artikel"
+                                className="min-w-0 grow rounded border border-zinc-300 px-3 py-2"
+                            />
+                            <button
+                                type="submit"
+                                disabled={processing}
+                                className="rounded bg-zinc-900 px-4 py-2 font-medium text-white disabled:opacity-50"
+                            >
+                                +
+                            </button>
+                        </div>
+                        {errors.amount && <p className="text-sm text-red-600">{errors.amount}</p>}
+                        {errors.name && <p className="text-sm text-red-600">{errors.name}</p>}
+                    </>
+                )}
+            </Form>
+
+            {items.length === 0 ? (
+                <p className="text-zinc-500">Die Liste ist leer.</p>
+            ) : (
+                <ul className="divide-y divide-zinc-200">
+                    {items.map((item) => (
+                        <li key={item.id} className="flex items-baseline gap-3 py-3">
+                            <span className="w-8 text-right text-zinc-500 tabular-nums">{item.amount}×</span>
+                            <span>{item.name}</span>
+                        </li>
+                    ))}
+                </ul>
+            )}
         </main>
     );
 }

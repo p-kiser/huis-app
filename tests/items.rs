@@ -2,6 +2,11 @@ use app::models::Item;
 use laravel::testing::prelude::*;
 
 #[laravel::test]
+async fn the_home_page_redirects_to_the_list(app: Application) {
+    app.get("/").await.assert_redirect_to("/items");
+}
+
+#[laravel::test]
 async fn the_list_shows_every_item(app: Application) -> laravel::Result<()> {
     Item::factory().count(2).create().await?;
 
