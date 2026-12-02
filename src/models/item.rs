@@ -1,5 +1,8 @@
+use laravel::auth::{Access, policy};
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
+
+use crate::models::User;
 
 #[model]
 pub struct Item {
@@ -21,5 +24,20 @@ impl ItemFactory {
             name: fake.word(),
             amount: fake.number(1..=5),
         })
+    }
+}
+
+pub struct ItemPolicy;
+
+#[policy]
+impl ItemPolicy {
+    /// Household items may be removed by everyone, personal items only by their owner.
+    /// Other users' personal items are hidden as "not found".
+    pub fn delete(user: &User, item: &Item) -> Access {
+        match item.user_id {
+            None => Access::allow(),
+            Some(owner) if owner == user.id => Access::allow(),
+            Some(_) => Access::deny_as_not_found(),
+        }
     }
 }

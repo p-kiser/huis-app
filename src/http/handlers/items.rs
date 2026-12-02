@@ -1,8 +1,10 @@
+use laravel::auth::Authenticated;
 use laravel::inertia::{self, Page, props};
 use laravel::model::create;
 use laravel::prelude::*;
 
-use crate::models::Item;
+use crate::http::handlers::personal_items;
+use crate::models::{Item, ItemPolicy, User};
 
 #[laravel::input(fills = Item)]
 #[validate(authenticated)]
@@ -15,9 +17,13 @@ pub struct NewItem {
 
 #[laravel::auth::page(home)]
 pub async fn index() -> laravel::Result<Page> {
-    let items = Item::query().latest(Item::created_at).get().await?;
+    let items = Item::query()
+        .filter(Item::user_id.is_null())
+        .latest(Item::created_at)
+        .get()
+        .await?;
 
-    Ok(inertia::render("Items/Index", props! { items }))
+    Ok(inertia::render("Items/Index", props! { items, list => "household" }))
 }
 
 pub async fn store(Valid(input): Valid<NewItem>) -> laravel::Result<Redirect> {
@@ -26,8 +32,15 @@ pub async fn store(Valid(input): Valid<NewItem>) -> laravel::Result<Redirect> {
     Ok(redirect!(index))
 }
 
-pub async fn destroy(item: Item) -> laravel::Result<Redirect> {
+pub async fn destroy(Authenticated(user): Authenticated<User>, item: Item) -> laravel::Result<Redirect> {
+    user.authorize(ItemPolicy::delete, &item).await?;
+
+    let personal = item.user_id.is_some();
     item.delete().await?;
 
-    Ok(redirect!(index))
+    Ok(if personal {
+        redirect!(personal_items::index)
+    } else {
+        redirect!(index)
+    })
 }

@@ -31,6 +31,7 @@ async fn the_list_shows_every_item(app: Application) -> laravel::Result<()> {
         .await
         .assert_inertia()
         .component("Items/Index")
+        .equals("list", "household")
         .has_count("items", 2);
 
     Ok(())
