@@ -102,10 +102,7 @@ async fn a_bought_item_is_removed(app: Application) -> laravel::Result<()> {
 async fn removing_an_unknown_item_is_not_found(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
 
-    app.delete("/items/999999")
-        .acting_as(&user)
-        .await
-        .assert_not_found();
+    app.delete("/items/999999").acting_as(&user).await.assert_not_found();
 
     Ok(())
 }

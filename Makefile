@@ -5,7 +5,7 @@
 COMPOSE := docker compose
 
 .DEFAULT_GOAL := help
-.PHONY: help check dev migrate test lint db/up db/down db/logs db/psql db/reset
+.PHONY: help check dev migrate test lint fmt db/up db/down db/logs db/psql db/reset
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_/-]+:.*?## ' $(MAKEFILE_LIST) | \
@@ -29,6 +29,10 @@ migrate: db/up ## Run database migrations
 test: db/up ## Run all tests (Rust + frontend type check)
 	cargo test
 	npm run types:check
+
+fmt: ## Format Rust and frontend code in place
+	cargo fmt
+	npm run check:fix
 
 lint: ## Lint and format checks, same as CI
 	cargo fmt --check

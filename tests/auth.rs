@@ -4,10 +4,7 @@ use laravel::testing::prelude::*;
 
 #[laravel::test]
 async fn the_login_page_renders(app: Application) {
-    app.get("/login")
-        .await
-        .assert_inertia()
-        .component("Auth/Login");
+    app.get("/login").await.assert_inertia().component("Auth/Login");
 }
 
 #[laravel::test]
@@ -59,10 +56,7 @@ async fn logins_are_throttled_after_five_failures(app: Application) -> laravel::
 async fn logged_in_users_skip_the_login_page(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
 
-    app.get("/login")
-        .acting_as(&user)
-        .await
-        .assert_redirect_to("/items");
+    app.get("/login").acting_as(&user).await.assert_redirect_to("/items");
 
     Ok(())
 }

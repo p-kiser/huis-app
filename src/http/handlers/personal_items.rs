@@ -20,7 +20,11 @@ pub async fn store(
     Authenticated(user): Authenticated<User>,
     Valid(input): Valid<NewItem>,
 ) -> laravel::Result<Redirect> {
-    create!(Item { user_id: Some(user.id), ..input }).await?;
+    create!(Item {
+        user_id: Some(user.id),
+        ..input
+    })
+    .await?;
 
     Ok(redirect!(index))
 }
