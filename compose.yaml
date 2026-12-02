@@ -1,0 +1,23 @@
+# Local development services.
+name: huis
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-huis}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-huis}
+      POSTGRES_DB: ${POSTGRES_DB:-huis}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # PG 18+ images expect the volume at /var/lib/postgresql (not .../data)
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  pgdata:
