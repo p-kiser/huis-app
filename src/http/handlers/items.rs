@@ -5,7 +5,7 @@ use laravel::prelude::*;
 use crate::models::Item;
 
 #[laravel::input(fills = Item)]
-#[validate(anyone)]
+#[validate(authenticated)]
 pub struct NewItem {
     #[validate(required, max_length(100))]
     pub name: String,
