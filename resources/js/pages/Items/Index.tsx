@@ -1,6 +1,7 @@
 import { Form, Link, usePage } from '@inertiajs/react';
-import { LogOut, Trash2 } from 'lucide-react';
+import { LogOut, Trash2, WifiOff } from 'lucide-react';
 
+import { clearPageCaches, useOnline } from '../../lib/offline';
 import { relativeTime, useNow } from '../../lib/time';
 
 type List = 'household' | 'personal';
@@ -30,6 +31,7 @@ const tabs: { list: List; label: string; href: string }[] = [
 export default function Index({ items, list }: Props) {
     const { userName } = usePage<SharedProps>().props;
     const now = useNow();
+    const online = useOnline();
     const current = tabs.find((tab) => tab.list === list) ?? tabs[0];
 
     return (
@@ -42,7 +44,9 @@ export default function Index({ items, list }: Props) {
                         method="post"
                         as="button"
                         title="Abmelden"
-                        className="flex items-center gap-2 rounded p-2 text-sm text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+                        disabled={!online}
+                        onSuccess={() => void clearPageCaches()}
+                        className="flex items-center gap-2 rounded p-2 text-sm text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-40"
                     >
                         <span>{userName}</span>
                         <LogOut className="size-5" aria-hidden />
@@ -50,6 +54,16 @@ export default function Index({ items, list }: Props) {
                     </Link>
                 )}
             </header>
+
+            {!online && (
+                <p
+                    role="status"
+                    className="flex items-center gap-2 rounded bg-amber-100 px-3 py-2 text-sm text-amber-900"
+                >
+                    <WifiOff className="size-4 shrink-0" aria-hidden />
+                    Offline: Die Liste ist evtl. nicht aktuell, Änderungen sind erst wieder online möglich.
+                </p>
+            )}
 
             <nav className="flex gap-1 rounded-lg bg-zinc-100 p-1" aria-label="Listen">
                 {tabs.map((tab) => (
@@ -75,7 +89,7 @@ export default function Index({ items, list }: Props) {
                 className="flex flex-col gap-2 inert:opacity-50"
             >
                 {({ errors, processing }) => (
-                    <>
+                    <fieldset disabled={!online} className="flex flex-col gap-2 disabled:opacity-50">
                         <div className="flex gap-2">
                             <input
                                 type="number"
@@ -106,7 +120,7 @@ export default function Index({ items, list }: Props) {
                         </div>
                         {errors.amount && <p className="text-sm text-red-600">{errors.amount}</p>}
                         {errors.name && <p className="text-sm text-red-600">{errors.name}</p>}
-                    </>
+                    </fieldset>
                 )}
             </Form>
 
@@ -126,8 +140,9 @@ export default function Index({ items, list }: Props) {
                                 method="delete"
                                 as="button"
                                 preserveScroll
+                                disabled={!online}
                                 aria-label={`${item.name} gekauft`}
-                                className="rounded border border-zinc-300 px-3 py-1 text-sm text-zinc-600 hover:bg-zinc-100"
+                                className="rounded border border-zinc-300 px-3 py-1 text-sm text-zinc-600 hover:bg-zinc-100 disabled:opacity-40"
                             >
                                 <Trash2 className="size-5" aria-hidden />
                             </Link>
