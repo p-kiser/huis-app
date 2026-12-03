@@ -14,3 +14,11 @@ if (import.meta.env.DEV && typeof document !== 'undefined') {
         router.reload();
     });
 }
+
+// Only in production builds: in development, Vite serves assets itself and a service worker
+// would keep stale copies around.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        void navigator.serviceWorker.register('/sw.js');
+    });
+}
