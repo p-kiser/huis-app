@@ -1,0 +1,24 @@
+# Build output and dependencies are rebuilt inside the image
+target/
+node_modules/
+public/build/
+public/hot
+bootstrap/ssr/
+
+# Never bake local configuration or secrets into an image
+.env
+.env.*
+!.env.example
+.cargo/config.local.toml
+
+# Not needed for the build
+.git/
+.github/
+.agents/
+storage/logs/*
+storage/app/*
+!storage/**/.gitignore
+*.md
+.DS_Store
+.idea/
+.vscode/

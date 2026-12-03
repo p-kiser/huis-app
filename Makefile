@@ -5,7 +5,7 @@
 COMPOSE := docker compose
 
 .DEFAULT_GOAL := help
-.PHONY: help check dev migrate test lint fmt db/up db/down db/logs db/psql db/reset
+.PHONY: help check dev migrate test lint fmt image db/up db/down db/logs db/psql db/reset
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_/-]+:.*?## ' $(MAKEFILE_LIST) | \
@@ -38,6 +38,9 @@ lint: ## Lint and format checks, same as CI
 	cargo fmt --check
 	cargo clippy --all-targets -- -D warnings
 	npm run check
+
+image: ## Build the production Docker image (huis-app:local)
+	docker build -t huis-app:local .
 
 # --------------------------------------------------------------
 # Database (Postgres via docker compose)
