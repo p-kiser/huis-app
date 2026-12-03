@@ -52,6 +52,10 @@ It asks for a display name, an email address (used to log in) and a password. Fo
 
 See [AGENTS.md](AGENTS.md) for project layout, commands and conventions. Framework docs for the installed version ship with the `laravel-rust` crate (see `.agents/skills/`).
 
+## Credits
+
+App icon: [Lucide](https://lucide.dev) `house-heart` (ISC license).
+
 ## License
 
 MIT, see [LICENSE.md](LICENSE.md).
