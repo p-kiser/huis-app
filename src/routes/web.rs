@@ -1,25 +1,31 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::{items, personal_items, sessions};
+use crate::http::handlers::{households, items, lists, sessions};
+use crate::http::middleware::ensure_member;
 
 pub fn routes(route: &mut Router) {
-    route.redirect("/", "/items");
-
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", sessions::create);
         route.post("/login", sessions::store);
     });
 
     route.middleware(Authenticate).group(|route| {
+        route.get("/", households::home);
+        // The list's old URL; installed apps may still start there.
+        route.redirect("/items", "/");
         route.post("/logout", sessions::destroy);
 
-        route.get("/items", items::index);
-        route.post("/items", items::store);
-        route.delete("/items/{item}", items::destroy);
-
-        route.get("/items/personal", personal_items::index);
-        route.post("/items/personal", personal_items::store);
+        // Everything of a household. ensure_member answers 404 to non-members.
+        route.middleware(ensure_member).group(|route| {
+            route.get("/{household}/lists", lists::index);
+            route.post("/{household}/lists", lists::store);
+            route.get("/{household}/lists/me", lists::personal);
+            route.post("/{household}/lists/me", lists::store_personal);
+            route
+                .delete("/{household}/items/{item}", items::destroy)
+                .scope_bindings();
+        });
     });
 
     route.fallback(async || laravel::abort(404));

@@ -1,7 +1,7 @@
-use laravel::model::{BelongsToMany, Faker, IntoCreate, create, factory, join_row, model};
+use laravel::model::{BelongsToMany, Faker, HasMany, IntoCreate, create, factory, join_row, model};
 use laravel::time::Timestamp;
 
-use crate::models::User;
+use crate::models::{Item, User};
 
 /// A household: the people who share lists, notes and expenses.
 #[model(route_key = "slug")]
@@ -14,11 +14,24 @@ pub struct Household {
 
     #[belongs_to_many]
     pub users: BelongsToMany<User, Membership>,
+    #[has_many]
+    pub items: HasMany<Item>,
+}
+
+impl Household {
+    /// Whether `user` belongs to this household.
+    pub async fn has_member(&self, user: &User) -> laravel::Result<bool> {
+        let member = self.users().query().filter(User::id.eq(user.id)).first().await?;
+
+        Ok(member.is_some())
+    }
 }
 
 /// A user's membership in a household (the `household_user` join table).
 #[join_row(table = "household_user")]
 pub struct Membership {
+    /// `owner` or `member`; the database defaults to `member`.
+    #[default]
     pub role: String,
 }
 

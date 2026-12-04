@@ -1,16 +1,19 @@
 // Service worker: keeps the shopping lists readable without a network connection.
 //
 // - Built assets (/build/assets/*) never change (hashed names): cache first.
-// - List pages (/items*): network first with a short timeout, fall back to the last cached copy.
+// - List pages (/{household}/lists*): network first with a short timeout, fall back to the last cached copy.
 //   Inertia requests the same URL as HTML (first load) and as JSON (X-Inertia header, client-side
 //   navigation), so both are cached separately.
+// - Start page (/): network first; offline, redirect to a cached list page.
 // - Everything else (POST/DELETE, other routes, other origins) goes straight to the network.
 
-const VERSION = 'v1';
+const VERSION = 'v2'; // bump to drop old caches (v1 cached the old /items URLs)
 const ASSETS = `assets-${VERSION}`;
 const PAGES_HTML = `pages-html-${VERSION}`;
 const PAGES_INERTIA = `pages-inertia-${VERSION}`;
 const NETWORK_TIMEOUT_MS = 4000;
+// /{household}/lists and /{household}/lists/me
+const LIST_PAGE = /^\/[a-z0-9-]+\/lists(\/me)?$/;
 
 self.addEventListener('install', (event) => {
     event.waitUntil(precache());
@@ -38,13 +41,30 @@ self.addEventListener('fetch', (event) => {
 
     if (url.pathname.startsWith('/build/assets/')) {
         event.respondWith(cacheFirst(request));
-    } else if (url.pathname === '/items' || url.pathname.startsWith('/items/')) {
+    } else if (LIST_PAGE.test(url.pathname)) {
         const cacheName = request.headers.has('X-Inertia') ? PAGES_INERTIA : PAGES_HTML;
         event.respondWith(networkFirst(request, cacheName));
+    } else if (url.pathname === '/' && request.mode === 'navigate') {
+        event.respondWith(startPage(request));
     }
 });
 
-/** Cache every built asset listed in Vite's manifest, plus the lists if the user is logged in. */
+/**
+ * The installed app starts at "/", which the server redirects to the household's list.
+ * Redirects aren't cached, so offline we redirect to a cached list page ourselves.
+ */
+async function startPage(request) {
+    try {
+        return await fetchWithTimeout(request, NETWORK_TIMEOUT_MS);
+    } catch {
+        const cache = await caches.open(PAGES_HTML);
+        const keys = await cache.keys();
+        const list = keys.find((key) => LIST_PAGE.test(new URL(key.url).pathname));
+        return list ? Response.redirect(list.url, 302) : Response.error();
+    }
+}
+
+/** Cache every built asset listed in Vite's manifest. List pages are cached on the first visit. */
 async function precache() {
     try {
         const response = await fetch('/build/manifest.json', { cache: 'no-store' });
@@ -62,18 +82,6 @@ async function precache() {
         }
     } catch {
         // No production build (e.g. Vite dev server): assets are cached on first use instead.
-    }
-
-    const pages = await caches.open(PAGES_HTML);
-    for (const path of ['/items', '/items/personal']) {
-        try {
-            const response = await fetch(path);
-            if (isCacheable(response)) {
-                await pages.put(path, response);
-            }
-        } catch {
-            // Offline or not logged in: cached on the next visit instead.
-        }
     }
 }
 

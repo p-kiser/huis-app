@@ -14,7 +14,7 @@ async fn users_can_log_in(app: Application) -> laravel::Result<()> {
     app.post("/login")
         .form([("email", user.email.as_str()), ("password", "password")])
         .await
-        .assert_redirect_to("/items")
+        .assert_redirect_to("/")
         .assert_authenticated_as(&user);
 
     Ok(())
@@ -56,7 +56,7 @@ async fn logins_are_throttled_after_five_failures(app: Application) -> laravel::
 async fn logged_in_users_skip_the_login_page(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
 
-    app.get("/login").acting_as(&user).await.assert_redirect_to("/items");
+    app.get("/login").acting_as(&user).await.assert_redirect_to("/");
 
     Ok(())
 }

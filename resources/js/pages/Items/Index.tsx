@@ -13,9 +13,15 @@ interface Item {
     created_at: string;
 }
 
+interface Household {
+    slug: string;
+    name: string;
+}
+
 interface Props {
     items: Item[];
     list: List;
+    household: Household;
 }
 
 interface SharedProps {
@@ -23,15 +29,18 @@ interface SharedProps {
     [key: string]: unknown;
 }
 
-const tabs: { list: List; label: string; href: string }[] = [
-    { list: 'household', label: 'Huis', href: '/items' },
-    { list: 'personal', label: 'Persönlich', href: '/items/personal' },
-];
+function tabsFor(household: Household): { list: List; label: string; href: string }[] {
+    return [
+        { list: 'household', label: 'Huis', href: `/${household.slug}/lists` },
+        { list: 'personal', label: 'Persönlich', href: `/${household.slug}/lists/me` },
+    ];
+}
 
-export default function Index({ items, list }: Props) {
+export default function Index({ items, list, household }: Props) {
     const { userName } = usePage<SharedProps>().props;
     const now = useNow();
     const online = useOnline();
+    const tabs = tabsFor(household);
     const current = tabs.find((tab) => tab.list === list) ?? tabs[0];
 
     return (
@@ -136,7 +145,7 @@ export default function Index({ items, list }: Props) {
                                 <span className="text-xs text-zinc-500">{relativeTime(item.created_at, now)}</span>
                             </div>
                             <Link
-                                href={`/items/${item.id}`}
+                                href={`/${household.slug}/items/${item.id}`}
                                 method="delete"
                                 as="button"
                                 preserveScroll

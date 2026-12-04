@@ -3,7 +3,7 @@
     "short_name": "huis",
     "description": "Household shopping list",
     "lang": "de",
-    "start_url": "/items",
+    "start_url": "/",
     "scope": "/",
     "display": "standalone",
     "background_color": "#ffffff",

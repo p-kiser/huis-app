@@ -1,19 +1,29 @@
+mod support;
+
 use app::models::{Item, User};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
+use support::household_with_member;
+
 #[laravel::test]
-async fn guests_cannot_see_personal_items(app: Application) {
-    app.get("/items/personal").await.assert_redirect_to("/login");
+async fn guests_cannot_see_personal_items(app: Application) -> laravel::Result<()> {
+    let (household, _) = household_with_member().await?;
+
+    app.get(format!("/{}/lists/me", household.slug))
+        .await
+        .assert_redirect_to("/login");
+
+    Ok(())
 }
 
 #[laravel::test]
 async fn the_household_list_hides_personal_items(app: Application) -> laravel::Result<()> {
-    let user = User::factory().create().await?;
-    create!(Item::factory() { name: "Milch" }).await?;
-    create!(Item::factory() { name: "Socken", user_id: Some(user.id) }).await?;
+    let (household, user) = household_with_member().await?;
+    create!(Item::factory() { household: &household, name: "Milch" }).await?;
+    create!(Item::factory() { household: &household, name: "Socken", user_id: Some(user.id) }).await?;
 
-    app.get("/items")
+    app.get(format!("/{}/lists", household.slug))
         .acting_as(&user)
         .await
         .assert_inertia()
@@ -25,13 +35,16 @@ async fn the_household_list_hides_personal_items(app: Application) -> laravel::R
 
 #[laravel::test]
 async fn the_personal_list_shows_only_my_items(app: Application) -> laravel::Result<()> {
-    let me = User::factory().create().await?;
+    let (household, me) = household_with_member().await?;
     let someone_else = User::factory().create().await?;
-    create!(Item::factory() { name: "Milch" }).await?;
-    create!(Item::factory() { name: "Socken", user_id: Some(me.id) }).await?;
-    create!(Item::factory() { name: "Kaffee", user_id: Some(someone_else.id) }).await?;
+    household.users().attach(&someone_else).await?;
+    create!(Item::factory() { household: &household, name: "Milch" }).await?;
+    create!(Item::factory() { household: &household, name: "Socken", user_id: Some(me.id) }).await?;
+    create!(Item::factory() { household: &household, name: "Kaffee", user_id: Some(someone_else.id) }).await?;
+    // My personal item in another household.
+    create!(Item::factory() { name: "Zahnpasta", user_id: Some(me.id) }).await?;
 
-    app.get("/items/personal")
+    app.get(format!("/{}/lists/me", household.slug))
         .acting_as(&me)
         .await
         .assert_inertia()
@@ -45,29 +58,32 @@ async fn the_personal_list_shows_only_my_items(app: Application) -> laravel::Res
 
 #[laravel::test]
 async fn a_personal_item_can_be_added(app: Application) -> laravel::Result<()> {
-    let user = User::factory().create().await?;
+    let (household, user) = household_with_member().await?;
 
-    app.post("/items/personal")
+    app.post(format!("/{}/lists/me", household.slug))
         .acting_as(&user)
         .form([("name", "Socken"), ("amount", "1")])
         .await
-        .assert_redirect_to("/items/personal");
+        .assert_redirect_to(format!("/{}/lists/me", household.slug));
 
-    app.assert_database_has("items", json!({ "name": "Socken", "user_id": user.id }))
-        .await;
+    app.assert_database_has(
+        "items",
+        json!({ "name": "Socken", "household_id": household.id, "user_id": user.id }),
+    )
+    .await;
 
     Ok(())
 }
 
 #[laravel::test]
 async fn my_personal_item_can_be_removed(app: Application) -> laravel::Result<()> {
-    let user = User::factory().create().await?;
-    let item = create!(Item::factory() { user_id: Some(user.id) }).await?;
+    let (household, user) = household_with_member().await?;
+    let item = create!(Item::factory() { household: &household, user_id: Some(user.id) }).await?;
 
-    app.delete(format!("/items/{}", item.id))
+    app.delete(format!("/{}/items/{}", household.slug, item.id))
         .acting_as(&user)
         .await
-        .assert_redirect_to("/items/personal");
+        .assert_redirect_to(format!("/{}/lists/me", household.slug));
 
     app.assert_model_missing(&item).await;
 
@@ -76,11 +92,12 @@ async fn my_personal_item_can_be_removed(app: Application) -> laravel::Result<()
 
 #[laravel::test]
 async fn someone_elses_personal_item_is_not_found(app: Application) -> laravel::Result<()> {
-    let me = User::factory().create().await?;
+    let (household, me) = household_with_member().await?;
     let someone_else = User::factory().create().await?;
-    let item = create!(Item::factory() { user_id: Some(someone_else.id) }).await?;
+    household.users().attach(&someone_else).await?;
+    let item = create!(Item::factory() { household: &household, user_id: Some(someone_else.id) }).await?;
 
-    app.delete(format!("/items/{}", item.id))
+    app.delete(format!("/{}/items/{}", household.slug, item.id))
         .acting_as(&me)
         .await
         .assert_not_found();
