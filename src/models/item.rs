@@ -7,6 +7,7 @@ use crate::models::User;
 #[model]
 pub struct Item {
     pub id: i64,
+    pub household_id: Option<i64>,
     pub user_id: Option<i64>,
     pub name: String,
     #[default]
