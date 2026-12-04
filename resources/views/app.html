@@ -3,11 +3,20 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="theme-color" content="#18181b">
+        <meta name="theme-color" content="#f8cdea">
         <link rel="manifest" href="/manifest.webmanifest">
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
         <meta name="apple-mobile-web-app-title" content="huis">
+
+        <script>
+            // Apply the chosen theme before the first paint, so the page never flashes
+            // in the default theme. Inline and tiny on purpose; see lib/theme.ts.
+            try {
+                const theme = localStorage.getItem('huis-theme');
+                if (theme) document.documentElement.dataset.theme = theme;
+            } catch {}
+        </script>
 
         {{ vite_react_refresh() }}
         {{ vite("resources/js/app.tsx", "resources/js/pages/" ~ page.component ~ ".tsx") }}

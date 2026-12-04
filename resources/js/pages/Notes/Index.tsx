@@ -83,13 +83,13 @@ export default function Index({ notes: serverNotes }: { notes: Note[] }) {
     return (
         <>
             <div className="flex items-center justify-between gap-2">
-                <h1 className="grow text-2xl font-semibold">Notizen</h1>
+                <h1 className="font-fancy grow text-2xl font-semibold">Notizen</h1>
                 <button
                     type="button"
                     onClick={() => setLayout(layout === 'columns' ? 'mosaic' : 'columns')}
                     aria-label={layout === 'columns' ? 'Als Mosaik anzeigen' : 'In Spalten anzeigen'}
                     title={layout === 'columns' ? 'Als Mosaik anzeigen' : 'In Spalten anzeigen'}
-                    className="rounded-full p-2 text-zinc-600 hover:bg-zinc-100"
+                    className="rounded-full p-2 text-muted hover:bg-surface-muted"
                 >
                     {layout === 'columns' ? (
                         <LayoutDashboard className="size-5" aria-hidden />
@@ -103,7 +103,7 @@ export default function Index({ notes: serverNotes }: { notes: Note[] }) {
                     disabled={!online}
                     aria-label="Neue Notiz"
                     title="Neue Notiz"
-                    className="rounded-full bg-zinc-900 p-2 text-white disabled:opacity-40"
+                    className="rounded-full bg-accent p-2 text-accent-fg disabled:opacity-40"
                 >
                     <Plus className="size-5" aria-hidden />
                 </button>
@@ -120,7 +120,7 @@ export default function Index({ notes: serverNotes }: { notes: Note[] }) {
                             aria-label={noteColorStyles[color].label}
                             title={noteColorStyles[color].label}
                             className={`size-7 rounded-full ${noteColorStyles[color].swatch} ${
-                                filter === color ? 'ring-2 ring-zinc-900 ring-offset-2' : ''
+                                filter === color ? 'ring-2 ring-fg ring-offset-2' : ''
                             }`}
                         />
                     ))}
@@ -128,7 +128,7 @@ export default function Index({ notes: serverNotes }: { notes: Note[] }) {
             )}
 
             {visible.length === 0 ? (
-                <p className="text-zinc-500">Noch keine Notizen.</p>
+                <p className="text-muted">Noch keine Notizen.</p>
             ) : (
                 <SortableNotes
                     notes={visible}
@@ -287,7 +287,7 @@ function NoteCard({ note, onOpen, className = '' }: { note: Note; onOpen: () => 
                 }}
                 className={`flex h-full cursor-pointer flex-col gap-1 overflow-hidden rounded-lg border p-3 text-left shadow-sm select-none [-webkit-touch-callout:none] ${
                     noteColorStyles[note.color].card
-                } ${isDragging ? 'shadow-lg ring-2 ring-zinc-900/20' : ''}`}
+                } ${isDragging ? 'shadow-lg ring-2 ring-fg/20' : ''}`}
             >
                 {note.title && <span className="font-semibold break-words">{note.title}</span>}
                 {/* Long notes are cut off; the editor shows everything. */}
@@ -332,7 +332,7 @@ function NoteEditor({
             ref={dialog}
             onClose={onClose}
             aria-label={note ? 'Notiz bearbeiten' : 'Neue Notiz'}
-            className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-lg p-0 shadow-xl backdrop:bg-black/40"
+            className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-lg bg-surface-solid p-0 text-fg shadow-xl backdrop:bg-black/40"
         >
             {editing && (
                 <Form
@@ -353,7 +353,7 @@ function NoteEditor({
                                 placeholder="Titel"
                                 maxLength={200}
                                 aria-label="Titel"
-                                className="rounded border border-zinc-300 px-3 py-2 font-semibold"
+                                className="rounded border border-border px-3 py-2 font-semibold"
                             />
                             <MarkdownToolbar textarea={body} />
                             <textarea
@@ -382,10 +382,10 @@ function NoteEditor({
                                 rows={8}
                                 maxLength={10000}
                                 aria-label="Notiz"
-                                className="rounded border border-zinc-300 px-3 py-2"
+                                className="rounded border border-border px-3 py-2"
                             />
-                            {errors.title && <p className="text-sm text-red-600">{errors.title}</p>}
-                            {errors.body && <p className="text-sm text-red-600">{errors.body}</p>}
+                            {errors.title && <p className="text-sm text-danger">{errors.title}</p>}
+                            {errors.body && <p className="text-sm text-danger">{errors.body}</p>}
 
                             <div className="flex gap-2" role="radiogroup" aria-label="Farbe">
                                 {noteColors.map((color) => (
@@ -398,7 +398,7 @@ function NoteEditor({
                                             className="peer sr-only"
                                         />
                                         <span
-                                            className={`block size-8 cursor-pointer rounded-full ${noteColorStyles[color].swatch} peer-checked:ring-2 peer-checked:ring-zinc-900 peer-checked:ring-offset-2 peer-focus-visible:outline-2`}
+                                            className={`block size-8 cursor-pointer rounded-full ${noteColorStyles[color].swatch} peer-checked:ring-2 peer-checked:ring-fg peer-checked:ring-offset-2 peer-focus-visible:outline-2`}
                                         />
                                         <span className="sr-only">{noteColorStyles[color].label}</span>
                                     </label>
@@ -406,20 +406,20 @@ function NoteEditor({
                             </div>
 
                             {confirmDelete ? (
-                                <div className="flex items-center justify-between gap-2 rounded bg-red-50 p-3">
-                                    <span className="text-sm text-red-900">Notiz wirklich löschen?</span>
+                                <div className="flex items-center justify-between gap-2 rounded bg-danger-surface p-3">
+                                    <span className="text-sm text-danger">Notiz wirklich löschen?</span>
                                     <div className="flex gap-2">
                                         <button
                                             type="button"
                                             onClick={() => setConfirmDelete(false)}
-                                            className="rounded px-3 py-1 text-sm hover:bg-red-100"
+                                            className="rounded px-3 py-1 text-sm hover:bg-danger-surface"
                                         >
                                             Nein
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => router.delete(action, { onSuccess: onClose })}
-                                            className="rounded bg-red-600 px-3 py-1 text-sm text-white"
+                                            className="rounded bg-danger px-3 py-1 text-sm text-white"
                                         >
                                             Löschen
                                         </button>
@@ -431,7 +431,7 @@ function NoteEditor({
                                         <button
                                             type="button"
                                             onClick={() => setConfirmDelete(true)}
-                                            className="rounded px-3 py-2 text-sm text-red-600 hover:bg-red-50"
+                                            className="rounded px-3 py-2 text-sm text-danger hover:bg-danger-surface"
                                         >
                                             Löschen
                                         </button>
@@ -442,14 +442,14 @@ function NoteEditor({
                                         <button
                                             type="button"
                                             onClick={onClose}
-                                            className="rounded px-3 py-2 text-sm hover:bg-zinc-100"
+                                            className="rounded px-3 py-2 text-sm hover:bg-surface-muted"
                                         >
                                             Abbrechen
                                         </button>
                                         <button
                                             type="submit"
                                             disabled={processing}
-                                            className="rounded bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+                                            className="rounded bg-accent px-4 py-2 text-sm font-medium text-accent-fg disabled:opacity-50"
                                         >
                                             Speichern
                                         </button>
@@ -488,7 +488,7 @@ function MarkdownToolbar({ textarea }: { textarea: RefObject<HTMLTextAreaElement
                     // Keep the textarea's selection: a mousedown on the button would move the focus.
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => textarea.current && run(textarea.current)}
-                    className="rounded p-2 text-zinc-600 hover:bg-zinc-100"
+                    className="rounded p-2 text-muted hover:bg-surface-muted"
                 >
                     <Icon className="size-4" aria-hidden />
                 </button>

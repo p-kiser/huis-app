@@ -2,8 +2,8 @@ import { Form } from '@inertiajs/react';
 
 export default function Login() {
     return (
-        <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-4 text-zinc-900">
-            <h1 className="text-2xl font-semibold">Anmelden</h1>
+        <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-4 text-fg">
+            <h1 className="font-fancy text-2xl font-semibold">Anmelden</h1>
 
             <Form
                 action="/login"
@@ -21,9 +21,9 @@ export default function Login() {
                                 name="email"
                                 required
                                 autoComplete="username"
-                                className="rounded border border-zinc-300 px-3 py-2"
+                                className="rounded border border-border bg-surface-solid px-3 py-2"
                             />
-                            {errors.email && <span className="text-sm text-red-600">{errors.email}</span>}
+                            {errors.email && <span className="text-sm text-danger">{errors.email}</span>}
                         </label>
 
                         <label className="flex flex-col gap-1">
@@ -33,9 +33,9 @@ export default function Login() {
                                 name="password"
                                 required
                                 autoComplete="current-password"
-                                className="rounded border border-zinc-300 px-3 py-2"
+                                className="rounded border border-border bg-surface-solid px-3 py-2"
                             />
-                            {errors.password && <span className="text-sm text-red-600">{errors.password}</span>}
+                            {errors.password && <span className="text-sm text-danger">{errors.password}</span>}
                         </label>
 
                         <label className="flex items-center gap-2">
@@ -46,7 +46,7 @@ export default function Login() {
                         <button
                             type="submit"
                             disabled={processing}
-                            className="rounded bg-zinc-900 px-4 py-2 font-medium text-white disabled:opacity-50"
+                            className="rounded bg-accent px-4 py-2 font-medium text-accent-fg disabled:opacity-50"
                         >
                             Anmelden
                         </button>
