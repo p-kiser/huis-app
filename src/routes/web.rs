@@ -28,6 +28,8 @@ pub fn routes(route: &mut Router) {
 
             route.get("/{household}/notes", notes::index);
             route.post("/{household}/notes", notes::store);
+            // Before `{note}`, although a static segment wins anyway.
+            route.put("/{household}/notes/order", notes::reorder);
             route.put("/{household}/notes/{note}", notes::update).scope_bindings();
             route
                 .delete("/{household}/notes/{note}", notes::destroy)

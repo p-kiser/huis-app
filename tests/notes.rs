@@ -153,3 +153,27 @@ async fn another_households_note_cannot_be_changed_or_deleted(app: Application) 
 
     Ok(())
 }
+
+#[laravel::test]
+async fn notes_can_be_reordered(app: Application) -> laravel::Result<()> {
+    let (household, user) = household_with_member().await?;
+    let first = create!(Note::factory() { household: &household }).await?;
+    let second = create!(Note::factory() { household: &household }).await?;
+    let foreign = create!(Note::factory() { position: 7 }).await?;
+
+    app.put(format!("/{}/notes/order", household.slug))
+        .acting_as(&user)
+        .json(json!({ "ids": [second.id, first.id, foreign.id] }))
+        .await
+        .assert_redirect_to(format!("/{}/notes", household.slug));
+
+    app.assert_database_has("notes", json!({ "id": second.id, "position": 0 }))
+        .await;
+    app.assert_database_has("notes", json!({ "id": first.id, "position": 1 }))
+        .await;
+    // Another household's note is left alone, even when its ID is sent.
+    app.assert_database_has("notes", json!({ "id": foreign.id, "position": 7 }))
+        .await;
+
+    Ok(())
+}

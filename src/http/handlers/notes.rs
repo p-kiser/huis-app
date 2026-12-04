@@ -45,6 +45,29 @@ pub async fn update(household: Household, mut note: Note, Valid(input): Valid<No
     Ok(redirect!(index, &household))
 }
 
+#[laravel::input]
+#[validate(authenticated)]
+pub struct NoteOrder {
+    /// The household's note IDs in their new order.
+    #[validate(required, max_items(1000))]
+    pub ids: Vec<i64>,
+}
+
+/// Saves the order after drag & drop: each note's position becomes its index.
+/// Filtering by household means foreign IDs simply match no row.
+pub async fn reorder(household: Household, Valid(input): Valid<NoteOrder>) -> laravel::Result<Redirect> {
+    for (position, id) in input.ids.iter().enumerate() {
+        Note::query()
+            .filter(Note::household_id.eq(household.id))
+            .filter(Note::id.eq(*id))
+            .update()
+            .position(position as i32)
+            .await?;
+    }
+
+    Ok(redirect!(index, &household))
+}
+
 pub async fn destroy(household: Household, note: Note) -> laravel::Result<Redirect> {
     note.delete().await?;
 

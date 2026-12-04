@@ -1,5 +1,23 @@
+import {
+    DndContext,
+    KeyboardSensor,
+    PointerSensor,
+    TouchSensor,
+    closestCenter,
+    useSensor,
+    useSensors,
+} from '@dnd-kit/core';
+import type { DragEndEvent } from '@dnd-kit/core';
+import {
+    SortableContext,
+    arrayMove,
+    rectSortingStrategy,
+    sortableKeyboardCoordinates,
+    useSortable,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { Form, router, usePage } from '@inertiajs/react';
-import { Bold, Italic, List, ListOrdered, Plus } from 'lucide-react';
+import { Bold, Columns2, Italic, LayoutDashboard, List, ListOrdered, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
 
@@ -18,14 +36,45 @@ interface Note {
     color: NoteColor;
 }
 
+type Layout = 'columns' | 'mosaic';
+
+/** The chosen layout, remembered in this browser. Storage can be unavailable (private mode). */
+function useLayout(): [Layout, (layout: Layout) => void] {
+    const [layout, setLayout] = useState<Layout>(() => {
+        try {
+            return localStorage.getItem('notes-layout') === 'mosaic' ? 'mosaic' : 'columns';
+        } catch {
+            return 'columns';
+        }
+    });
+
+    return [
+        layout,
+        (next) => {
+            setLayout(next);
+            try {
+                localStorage.setItem('notes-layout', next);
+            } catch {
+                // Not remembered, but still switched.
+            }
+        },
+    ];
+}
+
 /** The note being edited: an existing one, a new one, or none (editor closed). */
 type Editing = Note | 'new' | null;
 
-export default function Index({ notes }: { notes: Note[] }) {
+export default function Index({ notes: serverNotes }: { notes: Note[] }) {
     const household = usePage<SharedProps>().props.household as HouseholdLink;
     const online = useOnline();
     const [editing, setEditing] = useState<Editing>(null);
     const [filter, setFilter] = useState<NoteColor | null>(null);
+    const [layout, setLayout] = useLayout();
+
+    // Local copy, so a dropped card stays in place right away (optimistic update);
+    // replaced whenever the server sends the notes again.
+    const [notes, setNotes] = useState(serverNotes);
+    useEffect(() => setNotes(serverNotes), [serverNotes]);
 
     // Only offer filters for colors that are actually used.
     const usedColors = noteColors.filter((color) => notes.some((note) => note.color === color));
@@ -33,8 +82,21 @@ export default function Index({ notes }: { notes: Note[] }) {
 
     return (
         <>
-            <div className="flex items-center justify-between">
-                <h1 className="text-2xl font-semibold">Notizen</h1>
+            <div className="flex items-center justify-between gap-2">
+                <h1 className="grow text-2xl font-semibold">Notizen</h1>
+                <button
+                    type="button"
+                    onClick={() => setLayout(layout === 'columns' ? 'mosaic' : 'columns')}
+                    aria-label={layout === 'columns' ? 'Als Mosaik anzeigen' : 'In Spalten anzeigen'}
+                    title={layout === 'columns' ? 'Als Mosaik anzeigen' : 'In Spalten anzeigen'}
+                    className="rounded-full p-2 text-zinc-600 hover:bg-zinc-100"
+                >
+                    {layout === 'columns' ? (
+                        <LayoutDashboard className="size-5" aria-hidden />
+                    ) : (
+                        <Columns2 className="size-5" aria-hidden />
+                    )}
+                </button>
                 <button
                     type="button"
                     onClick={() => setEditing('new')}
@@ -68,27 +130,172 @@ export default function Index({ notes }: { notes: Note[] }) {
             {visible.length === 0 ? (
                 <p className="text-zinc-500">Noch keine Notizen.</p>
             ) : (
-                <ul className="grid grid-cols-2 gap-3">
-                    {visible.map((note) => (
-                        <li key={note.id}>
-                            <button
-                                type="button"
-                                onClick={() => setEditing(note)}
-                                className={`flex h-full w-full flex-col gap-1 rounded-lg border p-3 text-left shadow-sm ${noteColorStyles[note.color].card}`}
-                            >
-                                {note.title && <span className="font-semibold break-words">{note.title}</span>}
-                                {/* Long notes are cut off; the editor shows everything. */}
-                                <div className="max-h-48 overflow-hidden">
-                                    <NoteBody markdown={note.body} />
-                                </div>
-                            </button>
-                        </li>
-                    ))}
-                </ul>
+                <SortableNotes
+                    notes={visible}
+                    layout={layout}
+                    // Sorting a filtered subset would be ambiguous, and offline it can't be saved.
+                    sortable={filter === null && online}
+                    onOpen={setEditing}
+                    onReorder={(ids) => {
+                        setNotes((current) => ids.map((id) => current.find((note) => note.id === id) as Note));
+                        router.put(
+                            `/${household.slug}/notes/order`,
+                            { ids },
+                            { preserveScroll: true, preserveState: true },
+                        );
+                    }}
+                />
             )}
 
             <NoteEditor editing={editing} household={household} online={online} onClose={() => setEditing(null)} />
         </>
+    );
+}
+
+/**
+ * The grid of cards, sortable by drag & drop (dnd-kit).
+ * Mouse: drag after moving 8px, so a click still opens the note.
+ * Touch: press and hold for 250ms, so normal swiping still scrolls the page.
+ * Keyboard: focus a card, Space to pick it up, arrow keys to move, Space to drop.
+ */
+function SortableNotes({
+    notes,
+    layout,
+    sortable,
+    onOpen,
+    onReorder,
+}: {
+    notes: Note[];
+    layout: Layout;
+    sortable: boolean;
+    onOpen: (note: Note) => void;
+    onReorder: (ids: number[]) => void;
+}) {
+    const sensors = useSensors(
+        useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+        useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
+        useSensor(KeyboardSensor, {
+            coordinateGetter: sortableKeyboardCoordinates,
+            // Only Space picks up a card; Enter is left for opening it.
+            keyboardCodes: { start: ['Space'], cancel: ['Escape'], end: ['Space'] },
+        }),
+    );
+    // The browser still fires a click when a drag ends on the same card; ignore that one.
+    const justDragged = useRef(false);
+
+    function open(note: Note) {
+        if (!justDragged.current) {
+            onOpen(note);
+        }
+    }
+
+    function handleDragEnd({ active, over }: DragEndEvent) {
+        justDragged.current = true;
+        setTimeout(() => (justDragged.current = false), 0);
+
+        if (!over || active.id === over.id) {
+            return;
+        }
+
+        const ids = notes.map((note) => note.id);
+        const from = ids.indexOf(Number(active.id));
+        const to = ids.indexOf(Number(over.id));
+        onReorder(arrayMove(ids, from, to));
+    }
+
+    return (
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+            <SortableContext items={notes.map((note) => note.id)} strategy={rectSortingStrategy} disabled={!sortable}>
+                {layout === 'columns' ? (
+                    // Two independent columns, so every card keeps its own height. Notes alternate
+                    // left/right, so reading row by row still follows their order.
+                    <div className="grid grid-cols-2 items-start gap-3">
+                        {[0, 1].map((column) => (
+                            <ul key={column} className="flex flex-col gap-3">
+                                {notes
+                                    .filter((_, index) => index % 2 === column)
+                                    .map((note) => (
+                                        <NoteCard key={note.id} note={note} onOpen={() => open(note)} />
+                                    ))}
+                            </ul>
+                        ))}
+                    </div>
+                ) : (
+                    // Mosaic: small cells, each card spans as many as its content needs, and
+                    // `dense` lets the browser fill gaps with later, smaller cards.
+                    <ul className="grid grid-flow-dense auto-rows-[5rem] grid-cols-4 gap-3">
+                        {notes.map((note) => (
+                            <NoteCard
+                                key={note.id}
+                                note={note}
+                                className={mosaicSize(note)}
+                                onOpen={() => open(note)}
+                            />
+                        ))}
+                    </ul>
+                )}
+            </SortableContext>
+        </DndContext>
+    );
+}
+
+/** Grid area of a card in the mosaic, from its content. Classes written out for Tailwind. */
+function mosaicSize(note: Note): string {
+    const length = note.title.length + note.body.length;
+    const lines = note.body.split('\n').length;
+
+    if (length > 300 || lines > 8) {
+        return 'col-span-4 row-span-3';
+    }
+    if (length > 120 || lines > 4) {
+        return 'col-span-2 row-span-3';
+    }
+    if (length > 40 || lines > 2) {
+        return 'col-span-2 row-span-2';
+    }
+    if (length > 15) {
+        return 'col-span-2 row-span-1';
+    }
+    return 'col-span-1 row-span-1';
+}
+
+function NoteCard({ note, onOpen, className = '' }: { note: Note; onOpen: () => void; className?: string }) {
+    const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: note.id });
+
+    return (
+        <li
+            ref={setNodeRef}
+            // Translate only: CSS.Transform would also scale the card to the size of the
+            // card it is about to replace, which squeezes the text while dragging.
+            style={{ transform: CSS.Translate.toString(transform), transition }}
+            className={`${className} ${isDragging ? 'relative z-10' : ''}`}
+        >
+            {/* A div with role="button": a real <button> may not contain paragraphs and lists. */}
+            <div
+                {...attributes}
+                {...listeners}
+                role="button"
+                tabIndex={0}
+                aria-label={note.title || 'Notiz'}
+                onClick={onOpen}
+                onKeyDown={(event) => {
+                    // Space belongs to dnd-kit (pick up / drop); Enter opens the note.
+                    if (event.key === 'Enter') {
+                        onOpen();
+                    }
+                    listeners?.onKeyDown?.(event);
+                }}
+                className={`flex h-full cursor-pointer flex-col gap-1 overflow-hidden rounded-lg border p-3 text-left shadow-sm select-none [-webkit-touch-callout:none] ${
+                    noteColorStyles[note.color].card
+                } ${isDragging ? 'shadow-lg ring-2 ring-zinc-900/20' : ''}`}
+            >
+                {note.title && <span className="font-semibold break-words">{note.title}</span>}
+                {/* Long notes are cut off; the editor shows everything. */}
+                <div className="max-h-48 min-h-0 overflow-hidden">
+                    <NoteBody markdown={note.body} />
+                </div>
+            </div>
+        </li>
     );
 }
 
