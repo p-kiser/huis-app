@@ -84,6 +84,24 @@ async fn the_list_shows_the_households_items(app: Application) -> laravel::Resul
 }
 
 #[laravel::test]
+async fn every_page_knows_the_user_and_their_households(app: Application) -> laravel::Result<()> {
+    let (household, user) = household_with_member().await?;
+    let second = Household::factory().create().await?;
+    second.users().attach(&user).await?;
+    Household::factory().create().await?; // not a member
+
+    app.get(format!("/{}/lists", household.slug))
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("user.email", user.email.as_str())
+        .equals("household.name", household.name.as_str())
+        .has_count("households", 2);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn an_item_can_be_added(app: Application) -> laravel::Result<()> {
     let (household, user) = household_with_member().await?;
 

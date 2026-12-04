@@ -1,8 +1,11 @@
 import { Form, Link, usePage } from '@inertiajs/react';
-import { LogOut, Trash2, WifiOff } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
+import type { ReactNode } from 'react';
 
-import { clearPageCaches, useOnline } from '../../lib/offline';
+import AppLayout from '../../layouts/AppLayout';
+import { useOnline } from '../../lib/offline';
 import { relativeTime, useNow } from '../../lib/time';
+import type { HouseholdLink, SharedProps } from '../../types';
 
 type List = 'household' | 'personal';
 
@@ -13,66 +16,29 @@ interface Item {
     created_at: string;
 }
 
-interface Household {
-    slug: string;
-    name: string;
-}
-
 interface Props {
     items: Item[];
     list: List;
-    household: Household;
 }
 
-interface SharedProps {
-    userName: string | null;
-    [key: string]: unknown;
-}
-
-function tabsFor(household: Household): { list: List; label: string; href: string }[] {
+function tabsFor(household: HouseholdLink): { list: List; label: string; href: string }[] {
     return [
         { list: 'household', label: 'Huis', href: `/${household.slug}/lists` },
         { list: 'personal', label: 'Persönlich', href: `/${household.slug}/lists/me` },
     ];
 }
 
-export default function Index({ items, list, household }: Props) {
-    const { userName } = usePage<SharedProps>().props;
+export default function Index({ items, list }: Props) {
+    // Always set on list pages: they live under /{household}.
+    const household = usePage<SharedProps>().props.household as HouseholdLink;
     const now = useNow();
     const online = useOnline();
     const tabs = tabsFor(household);
     const current = tabs.find((tab) => tab.list === list) ?? tabs[0];
 
     return (
-        <main className="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-4 text-zinc-900">
-            <header className="flex items-center justify-between gap-3">
-                <h1 className="text-2xl font-semibold">Postiliste</h1>
-                {userName && (
-                    <Link
-                        href="/logout"
-                        method="post"
-                        as="button"
-                        title="Abmelden"
-                        disabled={!online}
-                        onSuccess={() => void clearPageCaches()}
-                        className="flex items-center gap-2 rounded p-2 text-sm text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-40"
-                    >
-                        <span>{userName}</span>
-                        <LogOut className="size-5" aria-hidden />
-                        <span className="sr-only">Abmelden</span>
-                    </Link>
-                )}
-            </header>
-
-            {!online && (
-                <p
-                    role="status"
-                    className="flex items-center gap-2 rounded bg-amber-100 px-3 py-2 text-sm text-amber-900"
-                >
-                    <WifiOff className="size-4 shrink-0" aria-hidden />
-                    Offline: Die Liste ist evtl. nicht aktuell, Änderungen sind erst wieder online möglich.
-                </p>
-            )}
+        <>
+            <h1 className="text-2xl font-semibold">Postiliste</h1>
 
             <nav className="flex gap-1 rounded-lg bg-zinc-100 p-1" aria-label="Listen">
                 {tabs.map((tab) => (
@@ -159,6 +125,9 @@ export default function Index({ items, list, household }: Props) {
                     ))}
                 </ul>
             )}
-        </main>
+        </>
     );
 }
+
+// Persistent layout: header and tab bar stay mounted while navigating between pages.
+Index.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;

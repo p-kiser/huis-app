@@ -14,7 +14,8 @@ pub struct NewItem {
     pub amount: i32,
 }
 
-/// The household's shared list. Membership is checked by `ensure_member`.
+/// The household's shared list. Membership is checked by `ensure_member`;
+/// the household itself reaches the page as a shared prop (HandleInertiaRequests).
 pub async fn index(household: Household) -> laravel::Result<Page> {
     let items = Item::query()
         .filter(Item::household_id.eq(household.id))
@@ -23,10 +24,7 @@ pub async fn index(household: Household) -> laravel::Result<Page> {
         .get()
         .await?;
 
-    Ok(inertia::render(
-        "Items/Index",
-        props! { items, list => "household", household },
-    ))
+    Ok(inertia::render("Items/Index", props! { items, list => "household" }))
 }
 
 /// The logged-in user's personal list within the household.
@@ -38,10 +36,7 @@ pub async fn personal(household: Household, Authenticated(user): Authenticated<U
         .get()
         .await?;
 
-    Ok(inertia::render(
-        "Items/Index",
-        props! { items, list => "personal", household },
-    ))
+    Ok(inertia::render("Items/Index", props! { items, list => "personal" }))
 }
 
 pub async fn store(household: Household, Valid(input): Valid<NewItem>) -> laravel::Result<Redirect> {

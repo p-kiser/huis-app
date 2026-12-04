@@ -1,0 +1,150 @@
+import { Link, usePage } from '@inertiajs/react';
+import { ChevronDown, LogOut, ShoppingCart, WifiOff } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
+
+import { clearPageCaches, useOnline } from '../lib/offline';
+import type { HouseholdLink, SharedProps } from '../types';
+
+interface Feature {
+    /** Route segment after the household, e.g. `lists` in /love-castle/lists. */
+    path: string;
+    label: string;
+    icon: LucideIcon;
+}
+
+/** One tab per feature; new features (notes, recipes, ...) are added here. */
+const features: Feature[] = [{ path: 'lists', label: 'Postiliste', icon: ShoppingCart }];
+
+export default function AppLayout({ children }: { children: ReactNode }) {
+    const page = usePage<SharedProps>();
+    const { user, households, household } = page.props;
+    const currentUrl = page.url;
+    const online = useOnline();
+
+    return (
+        <div className="mx-auto flex min-h-screen max-w-md flex-col text-zinc-900">
+            <header className="flex items-center justify-between gap-3 border-b border-zinc-200 px-4 py-3">
+                {household ? (
+                    <HouseholdSwitcher current={household} households={households} />
+                ) : (
+                    <span className="font-semibold">huis</span>
+                )}
+                {user && <UserMenu name={user.name} email={user.email} online={online} />}
+            </header>
+
+            {!online && (
+                <p
+                    role="status"
+                    className="m-4 mb-0 flex items-center gap-2 rounded bg-amber-100 px-3 py-2 text-sm text-amber-900"
+                >
+                    <WifiOff className="size-4 shrink-0" aria-hidden />
+                    Offline: evtl. nicht aktuell, Änderungen sind erst wieder online möglich.
+                </p>
+            )}
+
+            {/* Bottom padding keeps the last row visible above the tab bar. */}
+            <main className="flex grow flex-col gap-6 p-4 pb-24">{children}</main>
+
+            {household && (
+                <nav
+                    aria-label="Bereiche"
+                    className="fixed inset-x-0 bottom-0 border-t border-zinc-200 bg-white pb-[env(safe-area-inset-bottom)]"
+                >
+                    <ul className="mx-auto flex max-w-md justify-around">
+                        {features.map((feature) => {
+                            const href = `/${household.slug}/${feature.path}`;
+                            const active = currentUrl === href || currentUrl.startsWith(`${href}/`);
+                            const Icon = feature.icon;
+
+                            return (
+                                <li key={feature.path}>
+                                    <Link
+                                        href={href}
+                                        aria-label={feature.label}
+                                        title={feature.label}
+                                        aria-current={active ? 'page' : undefined}
+                                        className={`flex p-4 ${active ? 'text-zinc-900' : 'text-zinc-400 hover:text-zinc-700'}`}
+                                    >
+                                        <Icon className="size-6" aria-hidden strokeWidth={active ? 2.5 : 2} />
+                                    </Link>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </nav>
+            )}
+        </div>
+    );
+}
+
+/** The current household; a dropdown to the others when there is more than one. */
+function HouseholdSwitcher({ current, households }: { current: HouseholdLink; households: HouseholdLink[] }) {
+    const others = households.filter((household) => household.slug !== current.slug);
+
+    if (others.length === 0) {
+        return <span className="font-semibold">{current.name}</span>;
+    }
+
+    return (
+        <details className="relative">
+            <summary className="flex cursor-pointer list-none items-center gap-1 font-semibold">
+                {current.name}
+                <ChevronDown className="size-4" aria-hidden />
+            </summary>
+            <ul className="absolute left-0 z-10 mt-2 min-w-48 rounded border border-zinc-200 bg-white py-1 shadow-lg">
+                {others.map((household) => (
+                    <li key={household.slug}>
+                        <Link
+                            href={`/${household.slug}/lists`}
+                            // The layout stays mounted, so close the dropdown ourselves.
+                            onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}
+                            className="block px-4 py-2 hover:bg-zinc-100"
+                        >
+                            {household.name}
+                        </Link>
+                    </li>
+                ))}
+            </ul>
+        </details>
+    );
+}
+
+/** Initials as a button; opens name, email and logout. */
+function UserMenu({ name, email, online }: { name: string; email: string; online: boolean }) {
+    const initials = name
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase())
+        .join('');
+
+    return (
+        <details className="relative">
+            <summary
+                className="flex size-9 cursor-pointer list-none items-center justify-center rounded-full bg-zinc-900 text-sm font-medium text-white"
+                aria-label={`Benutzer: ${name}`}
+                title={name}
+            >
+                {initials}
+            </summary>
+            <div className="absolute right-0 z-10 mt-2 min-w-56 rounded border border-zinc-200 bg-white py-1 shadow-lg">
+                <div className="border-b border-zinc-200 px-4 py-2">
+                    <p className="font-medium">{name}</p>
+                    <p className="text-sm text-zinc-500">{email}</p>
+                </div>
+                <Link
+                    href="/logout"
+                    method="post"
+                    as="button"
+                    disabled={!online}
+                    onSuccess={() => void clearPageCaches()}
+                    className="flex w-full items-center gap-2 px-4 py-2 text-left hover:bg-zinc-100 disabled:opacity-40"
+                >
+                    <LogOut className="size-4" aria-hidden />
+                    Abmelden
+                </Link>
+            </div>
+        </details>
+    );
+}
