@@ -23,6 +23,8 @@
         "lucide-react": "^1.86.0",
         "react": "^19.3.0",
         "react-dom": "^19.3.0",
+        "react-markdown": "^10.1.0",
+        "remark-breaks": "^4.0.0",
         "tailwindcss": "^4.3.3",
         "typescript": "^5.9.3",
         "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"

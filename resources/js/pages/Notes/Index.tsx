@@ -1,9 +1,11 @@
 import { Form, router, usePage } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
+import { Bold, Italic, List, ListOrdered, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 
+import NoteBody from '../../components/NoteBody';
 import AppLayout from '../../layouts/AppLayout';
+import { continueList, toggleLinePrefix, wrapSelection } from '../../lib/markdownEditing';
 import { noteColorStyles, noteColors } from '../../lib/noteColors';
 import type { NoteColor } from '../../lib/noteColors';
 import { useOnline } from '../../lib/offline';
@@ -75,19 +77,17 @@ export default function Index({ notes }: { notes: Note[] }) {
                                 className={`flex h-full w-full flex-col gap-1 rounded-lg border p-3 text-left shadow-sm ${noteColorStyles[note.color].card}`}
                             >
                                 {note.title && <span className="font-semibold break-words">{note.title}</span>}
-                                <span className="line-clamp-6 text-sm break-words whitespace-pre-line">{note.body}</span>
+                                {/* Long notes are cut off; the editor shows everything. */}
+                                <div className="max-h-48 overflow-hidden">
+                                    <NoteBody markdown={note.body} />
+                                </div>
                             </button>
                         </li>
                     ))}
                 </ul>
             )}
 
-            <NoteEditor
-                editing={editing}
-                household={household}
-                online={online}
-                onClose={() => setEditing(null)}
-            />
+            <NoteEditor editing={editing} household={household} online={online} onClose={() => setEditing(null)} />
         </>
     );
 }
@@ -105,6 +105,7 @@ function NoteEditor({
     onClose: () => void;
 }) {
     const dialog = useRef<HTMLDialogElement>(null);
+    const body = useRef<HTMLTextAreaElement>(null);
     const [confirmDelete, setConfirmDelete] = useState(false);
     const note = editing === 'new' ? null : editing;
 
@@ -147,10 +148,30 @@ function NoteEditor({
                                 aria-label="Titel"
                                 className="rounded border border-zinc-300 px-3 py-2 font-semibold"
                             />
+                            <MarkdownToolbar textarea={body} />
                             <textarea
+                                ref={body}
+                                onKeyDown={(event) => {
+                                    // Cmd/Ctrl+B and +I, as in any text editor.
+                                    if ((event.metaKey || event.ctrlKey) && (event.key === 'b' || event.key === 'i')) {
+                                        event.preventDefault();
+                                        wrapSelection(event.currentTarget, event.key === 'b' ? '**' : '*');
+                                    }
+
+                                    // Enter continues a list. Shift+Enter is a plain line break, and
+                                    // isComposing skips the Enter that confirms an IME/autocorrect word.
+                                    if (
+                                        event.key === 'Enter' &&
+                                        !event.shiftKey &&
+                                        !event.nativeEvent.isComposing &&
+                                        continueList(event.currentTarget)
+                                    ) {
+                                        event.preventDefault();
+                                    }
+                                }}
                                 name="body"
                                 defaultValue={note?.body ?? ''}
-                                placeholder="Notiz"
+                                placeholder="Notiz (**fett**, *kursiv*, - Liste)"
                                 rows={8}
                                 maxLength={10000}
                                 aria-label="Notiz"
@@ -233,6 +254,39 @@ function NoteEditor({
                 </Form>
             )}
         </dialog>
+    );
+}
+
+/** Buttons that insert Markdown into the note's text. */
+function MarkdownToolbar({ textarea }: { textarea: RefObject<HTMLTextAreaElement | null> }) {
+    const buttons = [
+        { label: 'Fett', icon: Bold, run: (el: HTMLTextAreaElement) => wrapSelection(el, '**') },
+        { label: 'Kursiv', icon: Italic, run: (el: HTMLTextAreaElement) => wrapSelection(el, '*') },
+        { label: 'Aufzählung', icon: List, run: (el: HTMLTextAreaElement) => toggleLinePrefix(el, '- ') },
+        {
+            label: 'Nummerierte Liste',
+            icon: ListOrdered,
+            run: (el: HTMLTextAreaElement) => toggleLinePrefix(el, '1. '),
+        },
+    ];
+
+    return (
+        <div className="flex gap-1" role="toolbar" aria-label="Formatierung">
+            {buttons.map(({ label, icon: Icon, run }) => (
+                <button
+                    key={label}
+                    type="button"
+                    aria-label={label}
+                    title={label}
+                    // Keep the textarea's selection: a mousedown on the button would move the focus.
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => textarea.current && run(textarea.current)}
+                    className="rounded p-2 text-zinc-600 hover:bg-zinc-100"
+                >
+                    <Icon className="size-4" aria-hidden />
+                </button>
+            ))}
+        </div>
     );
 }
 
