@@ -1,11 +1,32 @@
 use laravel::console::{Console, command};
-use laravel::model::create;
+use laravel::model::{create, joined};
 
-use crate::models::User;
+use crate::models::{Household, Membership, User};
 
 /// Create a user who can log in.
 #[command("user:create")]
-pub async fn create_user(console: &mut Console) -> laravel::Result<u8> {
+pub async fn create_user(
+    /// Add the new user to this household (slug), e.g. love-castle.
+    #[arg(long)]
+    household: Option<String>,
+    /// Add the user to the household as owner instead of member.
+    #[arg(long, requires = "household")]
+    owner: bool,
+    console: &mut Console,
+) -> laravel::Result<u8> {
+    // Check the household first, so nobody types a password for nothing.
+    let household = match household {
+        Some(slug) => match Household::first_where(Household::slug.eq(&slug)).await? {
+            Some(household) => Some(household),
+            None => {
+                console.error(format!("There is no household `{slug}`."));
+
+                return Ok(1);
+            }
+        },
+        None => None,
+    };
+
     let name = console.ask("Name").required(true).await?;
 
     let email = console
@@ -48,7 +69,7 @@ pub async fn create_user(console: &mut Console) -> laravel::Result<u8> {
         return Ok(1);
     }
 
-    create!(User {
+    let user = create!(User {
         name: &name,
         email: &email,
         password: &password,
@@ -57,6 +78,13 @@ pub async fn create_user(console: &mut Console) -> laravel::Result<u8> {
     .await?;
 
     console.success(format!("User `{email}` created."));
+
+    if let Some(household) = household {
+        let role = if owner { "owner" } else { "member" };
+        household.users().attach((&user, joined!(Membership { role }))).await?;
+
+        console.success(format!("`{email}` added to `{}` as {role}.", household.name));
+    }
 
     Ok(0)
 }

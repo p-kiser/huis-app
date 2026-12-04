@@ -37,16 +37,24 @@ DATABASE_URL=postgres://huis:huis@127.0.0.1:5432/huis
 
 `make help` lists all commands (`db/up`, `db/down`, `db/psql`, `db/reset`, …).
 
-## Users
+## Households and users
 
-There is no sign-up page. Users are created on the command line:
+Everything (lists, later notes, recipes, ...) belongs to a household, at `/<household>/...`.
+A user can be in several households. There is no sign-up page; households and users are created on the command line:
 
 ```bash
-laravel user:create          # locally
-./huis-app user:create       # on the server (compiled binary)
+laravel household:create "Love Castle"                    # slug love-castle, or --slug ...
+laravel user:create --household love-castle [--owner]      # asks for name, email and password
+laravel household:add-user love-castle someone@example.com [--owner]
 ```
 
-It asks for a display name, an email address (used to log in) and a password. For local development, `laravel db:seed` adds a test user: `test@example.com` / `password`.
+On the server, run the same commands in the app container:
+
+```bash
+cd /srv/huis && docker compose exec app /app/huis-app user:create --household love-castle
+```
+
+For local development, `laravel db:seed` adds a test user: `test@example.com` / `password` (add it to a household with `household:add-user`).
 
 ## Development
 
