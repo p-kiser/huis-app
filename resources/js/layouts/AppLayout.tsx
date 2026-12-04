@@ -1,9 +1,10 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ChevronDown, LogOut, NotebookPen, ShoppingCart, WifiOff } from 'lucide-react';
+import { Check, ChevronDown, LogOut, NotebookPen, ShoppingCart, WifiOff } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { clearPageCaches, useOnline } from '../lib/offline';
+import { themes, useTheme } from '../lib/theme';
 import type { HouseholdLink, SharedProps } from '../types';
 
 interface Feature {
@@ -11,12 +12,14 @@ interface Feature {
     path: string;
     label: string;
     icon: LucideIcon;
+    /** Background of the active tab, the feature's pastel (written out for Tailwind). */
+    activeClass: string;
 }
 
 /** One tab per feature; new features (notes, recipes, ...) are added here. */
 const features: Feature[] = [
-    { path: 'lists', label: 'Postiliste', icon: ShoppingCart },
-    { path: 'notes', label: 'Notizen', icon: NotebookPen },
+    { path: 'lists', label: 'Postiliste', icon: ShoppingCart, activeClass: 'bg-feature-lists' },
+    { path: 'notes', label: 'Notizen', icon: NotebookPen, activeClass: 'bg-feature-notes' },
 ];
 
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -26,12 +29,12 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     const online = useOnline();
 
     return (
-        <div className="mx-auto flex min-h-screen max-w-md flex-col text-zinc-900">
-            <header className="flex items-center justify-between gap-3 border-b border-zinc-200 px-4 py-3">
+        <div className="mx-auto flex min-h-screen max-w-md flex-col text-fg">
+            <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
                 {household ? (
                     <HouseholdSwitcher current={household} households={households} />
                 ) : (
-                    <span className="font-semibold">huis</span>
+                    <span className="font-fancy font-semibold">huis</span>
                 )}
                 {user && <UserMenu name={user.name} email={user.email} online={online} />}
             </header>
@@ -39,7 +42,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             {!online && (
                 <p
                     role="status"
-                    className="m-4 mb-0 flex items-center gap-2 rounded bg-amber-100 px-3 py-2 text-sm text-amber-900"
+                    className="m-4 mb-0 flex items-center gap-2 rounded bg-warn-surface px-3 py-2 text-sm text-warn-fg"
                 >
                     <WifiOff className="size-4 shrink-0" aria-hidden />
                     Offline: evtl. nicht aktuell, Änderungen sind erst wieder online möglich.
@@ -52,7 +55,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             {household && (
                 <nav
                     aria-label="Bereiche"
-                    className="fixed inset-x-0 bottom-0 border-t border-zinc-200 bg-white pb-[env(safe-area-inset-bottom)]"
+                    className="fixed inset-x-0 bottom-0 border-t border-border bg-surface-solid pb-[env(safe-area-inset-bottom)]"
                 >
                     <ul className="mx-auto flex max-w-md justify-around">
                         {features.map((feature) => {
@@ -67,9 +70,17 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                                         aria-label={feature.label}
                                         title={feature.label}
                                         aria-current={active ? 'page' : undefined}
-                                        className={`flex p-4 ${active ? 'text-zinc-900' : 'text-zinc-400 hover:text-zinc-700'}`}
+                                        className="flex p-2"
                                     >
-                                        <Icon className="size-6" aria-hidden strokeWidth={active ? 2.5 : 2} />
+                                        <span
+                                            className={`flex rounded-full px-5 py-2 ${
+                                                active
+                                                    ? `${feature.activeClass} text-zinc-900`
+                                                    : 'text-muted hover:text-fg'
+                                            }`}
+                                        >
+                                            <Icon className="size-6" aria-hidden strokeWidth={active ? 2.5 : 2} />
+                                        </span>
                                     </Link>
                                 </li>
                             );
@@ -86,23 +97,23 @@ function HouseholdSwitcher({ current, households }: { current: HouseholdLink; ho
     const others = households.filter((household) => household.slug !== current.slug);
 
     if (others.length === 0) {
-        return <span className="font-semibold">{current.name}</span>;
+        return <span className="font-fancy font-semibold">{current.name}</span>;
     }
 
     return (
         <details className="relative">
-            <summary className="flex cursor-pointer list-none items-center gap-1 font-semibold">
+            <summary className="font-fancy flex cursor-pointer list-none items-center gap-1 font-semibold">
                 {current.name}
                 <ChevronDown className="size-4" aria-hidden />
             </summary>
-            <ul className="absolute left-0 z-10 mt-2 min-w-48 rounded border border-zinc-200 bg-white py-1 shadow-lg">
+            <ul className="absolute left-0 z-10 mt-2 min-w-48 rounded border border-border bg-surface-solid py-1 shadow-lg">
                 {others.map((household) => (
                     <li key={household.slug}>
                         <Link
                             href={`/${household.slug}/lists`}
                             // The layout stays mounted, so close the dropdown ourselves.
                             onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}
-                            className="block px-4 py-2 hover:bg-zinc-100"
+                            className="block px-4 py-2 hover:bg-surface-muted"
                         >
                             {household.name}
                         </Link>
@@ -121,20 +132,36 @@ function UserMenu({ name, email, online }: { name: string; email: string; online
         .slice(0, 2)
         .map((part) => part[0]?.toUpperCase())
         .join('');
+    const [theme, setTheme] = useTheme();
 
     return (
         <details className="relative">
             <summary
-                className="flex size-9 cursor-pointer list-none items-center justify-center rounded-full bg-zinc-900 text-sm font-medium text-white"
+                className="flex size-9 cursor-pointer list-none items-center justify-center rounded-full bg-accent text-sm font-medium text-accent-fg"
                 aria-label={`Benutzer: ${name}`}
                 title={name}
             >
                 {initials}
             </summary>
-            <div className="absolute right-0 z-10 mt-2 min-w-56 rounded border border-zinc-200 bg-white py-1 shadow-lg">
-                <div className="border-b border-zinc-200 px-4 py-2">
+            <div className="absolute right-0 z-10 mt-2 min-w-56 rounded border border-border bg-surface-solid py-1 shadow-lg">
+                <div className="border-b border-border px-4 py-2">
                     <p className="font-medium">{name}</p>
-                    <p className="text-sm text-zinc-500">{email}</p>
+                    <p className="text-sm text-muted">{email}</p>
+                </div>
+                <div className="border-b border-border py-1" role="group" aria-label="Design">
+                    <p className="px-4 py-1 text-xs text-muted">Design</p>
+                    {themes.map((option) => (
+                        <button
+                            key={option.id}
+                            type="button"
+                            onClick={() => setTheme(option.id)}
+                            aria-pressed={theme === option.id}
+                            className="flex w-full items-center justify-between px-4 py-2 text-left hover:bg-surface-muted"
+                        >
+                            {option.label}
+                            {theme === option.id && <Check className="size-4" aria-hidden />}
+                        </button>
+                    ))}
                 </div>
                 <Link
                     href="/logout"
@@ -142,7 +169,7 @@ function UserMenu({ name, email, online }: { name: string; email: string; online
                     as="button"
                     disabled={!online}
                     onSuccess={() => void clearPageCaches()}
-                    className="flex w-full items-center gap-2 px-4 py-2 text-left hover:bg-zinc-100 disabled:opacity-40"
+                    className="flex w-full items-center gap-2 px-4 py-2 text-left hover:bg-surface-muted disabled:opacity-40"
                 >
                     <LogOut className="size-4" aria-hidden />
                     Abmelden

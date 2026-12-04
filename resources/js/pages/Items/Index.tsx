@@ -38,16 +38,16 @@ export default function Index({ items, list }: Props) {
 
     return (
         <>
-            <h1 className="text-2xl font-semibold">Postiliste</h1>
+            <h1 className="font-fancy text-2xl font-semibold">Postiliste</h1>
 
-            <nav className="flex gap-1 rounded-lg bg-zinc-100 p-1" aria-label="Listen">
+            <nav className="flex gap-1 rounded-lg bg-surface-muted p-1" aria-label="Listen">
                 {tabs.map((tab) => (
                     <Link
                         key={tab.list}
                         href={tab.href}
                         aria-current={tab.list === list ? 'page' : undefined}
                         className={`grow rounded-md px-3 py-1.5 text-center text-sm font-medium ${
-                            tab.list === list ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500 hover:text-zinc-900'
+                            tab.list === list ? 'bg-surface-solid text-fg shadow-sm' : 'text-muted hover:text-fg'
                         }`}
                     >
                         {tab.label}
@@ -73,7 +73,7 @@ export default function Index({ items, list }: Props) {
                                 min={1}
                                 max={99}
                                 aria-label="Menge"
-                                className="w-16 rounded border border-zinc-300 px-2 py-2"
+                                className="w-16 rounded border border-border px-2 py-2"
                             />
                             <input
                                 type="text"
@@ -82,33 +82,33 @@ export default function Index({ items, list }: Props) {
                                 required
                                 maxLength={100}
                                 aria-label="Artikel"
-                                className="min-w-0 grow rounded border border-zinc-300 px-3 py-2"
+                                className="min-w-0 grow rounded border border-border px-3 py-2"
                             />
                             <button
                                 type="submit"
                                 disabled={processing}
                                 aria-label="Hinzufügen"
-                                className="rounded bg-zinc-900 px-4 py-2 font-medium text-white disabled:opacity-50"
+                                className="rounded bg-accent px-4 py-2 font-medium text-accent-fg disabled:opacity-50"
                             >
                                 +
                             </button>
                         </div>
-                        {errors.amount && <p className="text-sm text-red-600">{errors.amount}</p>}
-                        {errors.name && <p className="text-sm text-red-600">{errors.name}</p>}
+                        {errors.amount && <p className="text-sm text-danger">{errors.amount}</p>}
+                        {errors.name && <p className="text-sm text-danger">{errors.name}</p>}
                     </fieldset>
                 )}
             </Form>
 
             {items.length === 0 ? (
-                <p className="text-zinc-500">Die Liste ist leer.</p>
+                <p className="text-muted">Die Liste ist leer.</p>
             ) : (
-                <ul className="divide-y divide-zinc-200">
+                <ul className="divide-y divide-border">
                     {items.map((item) => (
                         <li key={item.id} className="flex items-center gap-3 py-3">
-                            <span className="w-8 text-right text-zinc-500 tabular-nums">{item.amount}×</span>
+                            <span className="w-8 text-right text-muted tabular-nums">{item.amount}×</span>
                             <div className="flex grow flex-col">
                                 <span>{item.name}</span>
-                                <span className="text-xs text-zinc-500">{relativeTime(item.created_at, now)}</span>
+                                <span className="text-xs text-muted">{relativeTime(item.created_at, now)}</span>
                             </div>
                             <Link
                                 href={`/${household.slug}/items/${item.id}`}
@@ -117,7 +117,7 @@ export default function Index({ items, list }: Props) {
                                 preserveScroll
                                 disabled={!online}
                                 aria-label={`${item.name} gekauft`}
-                                className="rounded border border-zinc-300 px-3 py-1 text-sm text-zinc-600 hover:bg-zinc-100 disabled:opacity-40"
+                                className="rounded border border-border px-3 py-1 text-sm text-muted hover:bg-surface-muted disabled:opacity-40"
                             >
                                 <Trash2 className="size-5" aria-hidden />
                             </Link>

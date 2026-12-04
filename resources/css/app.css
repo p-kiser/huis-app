@@ -1,4 +1,14 @@
 @import 'tailwindcss';
+/*
+ * IBM Plex (OFL), self-hosted - no Google Fonts. Mono for the Rosa theme and all titles,
+ * Sans (variable, all weights in one file) for reading in the other themes.
+ */
+@import '@fontsource-variable/ibm-plex-sans';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/400-italic.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+@import '@fontsource/ibm-plex-mono/600.css';
+@import '@fontsource/ibm-plex-mono/700.css';
 
 @source '../js';
 
@@ -6,8 +16,111 @@
 @source not '../../storage';
 @source not '../../target';
 
+/*
+ * Design tokens. Components only use these (bg-surface, text-muted, ...), never fixed
+ * colors, so a theme is just another set of values below. `inline` makes Tailwind
+ * reference the CSS variables at runtime instead of copying their values.
+ */
+@theme inline {
+    --color-bg: var(--bg);
+    --color-surface: var(--surface);
+    --color-surface-solid: var(--surface-solid);
+    --color-surface-muted: var(--surface-muted);
+    --color-fg: var(--fg);
+    --color-muted: var(--muted);
+    --color-border: var(--border);
+    --color-accent: var(--accent);
+    --color-accent-fg: var(--accent-fg);
+    --color-danger: var(--danger);
+    --color-danger-surface: var(--danger-surface);
+    --color-warn-fg: var(--warn-fg);
+    --color-warn-surface: var(--warn-surface);
+}
+
+/*
+ * Fonts, and the pastel color per feature as on the old huis dashboard (the same in
+ * every theme). Not `inline`: these are emitted as CSS variables that the themes use.
+ */
 @theme {
     --font-sans:
-        ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+        'IBM Plex Sans Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Noto Color Emoji';
+    --font-mono: 'IBM Plex Mono', ui-monospace, monospace, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
+
+    --color-feature-lists: #f0a8dc;
+    --color-feature-notes: #fef08a;
+    --color-feature-recipes: #f0d8a8;
+}
+
+/* "Rosa": the default, after the old Postiliste. */
+:root,
+[data-theme='rosa'] {
+    color-scheme: light;
+    /* Monospace everywhere, like an IDE. */
+    --font-body: var(--font-mono);
+    /* Lighter than the old #f0a8dc, which stays as the Postiliste tab color. */
+    --bg: #f8cdea;
+    --surface: rgb(255 255 255 / 0.7);
+    --surface-solid: #fdf0f8;
+    --surface-muted: rgb(255 255 255 / 0.45);
+    --fg: #2b1426;
+    --muted: #6e4a64;
+    --border: rgb(43 20 38 / 0.15);
+    --accent: #2b1426;
+    --accent-fg: #ffffff;
+    --danger: #b42318;
+    --danger-surface: #fde8e8;
+    --warn-fg: #78350f;
+    --warn-surface: #fef3c7;
+}
+
+[data-theme='hell'] {
+    color-scheme: light;
+    /* :root (Rosa) also applies here, so set the font explicitly. */
+    --font-body: var(--font-sans);
+    --bg: #fafafa;
+    --surface: #ffffff;
+    --surface-solid: #ffffff;
+    --surface-muted: #f4f4f5;
+    --fg: #18181b;
+    --muted: #71717a;
+    --border: #e4e4e7;
+    --accent: #18181b;
+    --accent-fg: #ffffff;
+    --danger: #dc2626;
+    --danger-surface: #fef2f2;
+    --warn-fg: #78350f;
+    --warn-surface: #fef3c7;
+}
+
+[data-theme='dunkel'] {
+    color-scheme: dark;
+    --font-body: var(--font-sans);
+    --bg: #18181b;
+    --surface: #27272a;
+    --surface-solid: #27272a;
+    --surface-muted: #3f3f46;
+    --fg: #fafafa;
+    --muted: #a1a1aa;
+    --border: #3f3f46;
+    --accent: #f0a8dc;
+    --accent-fg: #18181b;
+    --danger: #f87171;
+    --danger-surface: #3b1d1d;
+    --warn-fg: #fde68a;
+    --warn-surface: #3b2f12;
+}
+
+@layer base {
+    body {
+        background-color: var(--bg);
+        color: var(--fg);
+        font-family: var(--font-body, var(--font-sans));
+    }
+}
+
+/* Titles and the marquee: always monospace, like the old app. */
+@utility font-fancy {
+    font-family: var(--font-mono);
+    letter-spacing: -0.01em;
 }
