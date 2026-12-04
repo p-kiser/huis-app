@@ -14,7 +14,11 @@
             // in the default theme. Inline and tiny on purpose; see lib/theme.ts.
             try {
                 const theme = localStorage.getItem('huis-theme');
-                if (theme) document.documentElement.dataset.theme = theme;
+                const colors = { rosa: '#f8cdea', hell: '#fafafa', dunkel: '#18181b' };
+                if (theme in colors) {
+                    document.documentElement.dataset.theme = theme;
+                    document.querySelector('meta[name="theme-color"]').content = colors[theme];
+                }
             } catch {}
         </script>
 

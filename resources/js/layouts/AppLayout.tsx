@@ -1,9 +1,10 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ChevronDown, LogOut, NotebookPen, ShoppingCart, WifiOff } from 'lucide-react';
+import { Check, ChevronDown, LogOut, NotebookPen, ShoppingCart, WifiOff } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { clearPageCaches, useOnline } from '../lib/offline';
+import { themes, useTheme } from '../lib/theme';
 import type { HouseholdLink, SharedProps } from '../types';
 
 interface Feature {
@@ -131,6 +132,7 @@ function UserMenu({ name, email, online }: { name: string; email: string; online
         .slice(0, 2)
         .map((part) => part[0]?.toUpperCase())
         .join('');
+    const [theme, setTheme] = useTheme();
 
     return (
         <details className="relative">
@@ -145,6 +147,21 @@ function UserMenu({ name, email, online }: { name: string; email: string; online
                 <div className="border-b border-border px-4 py-2">
                     <p className="font-medium">{name}</p>
                     <p className="text-sm text-muted">{email}</p>
+                </div>
+                <div className="border-b border-border py-1" role="group" aria-label="Design">
+                    <p className="px-4 py-1 text-xs text-muted">Design</p>
+                    {themes.map((option) => (
+                        <button
+                            key={option.id}
+                            type="button"
+                            onClick={() => setTheme(option.id)}
+                            aria-pressed={theme === option.id}
+                            className="flex w-full items-center justify-between px-4 py-2 text-left hover:bg-surface-muted"
+                        >
+                            {option.label}
+                            {theme === option.id && <Check className="size-4" aria-hidden />}
+                        </button>
+                    ))}
                 </div>
                 <Link
                     href="/logout"
