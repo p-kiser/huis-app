@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ChevronDown, LogOut, ShoppingCart, WifiOff } from 'lucide-react';
+import { ChevronDown, LogOut, NotebookPen, ShoppingCart, WifiOff } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
@@ -14,7 +14,10 @@ interface Feature {
 }
 
 /** One tab per feature; new features (notes, recipes, ...) are added here. */
-const features: Feature[] = [{ path: 'lists', label: 'Postiliste', icon: ShoppingCart }];
+const features: Feature[] = [
+    { path: 'lists', label: 'Postiliste', icon: ShoppingCart },
+    { path: 'notes', label: 'Notizen', icon: NotebookPen },
+];
 
 export default function AppLayout({ children }: { children: ReactNode }) {
     const page = usePage<SharedProps>();
