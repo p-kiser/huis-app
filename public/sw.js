@@ -1,7 +1,7 @@
 // Service worker: keeps the shopping lists readable without a network connection.
 //
 // - Built assets (/build/assets/*) never change (hashed names): cache first.
-// - List pages (/{household}/lists*): network first with a short timeout, fall back to the last cached copy.
+// - List and note pages (/{household}/lists*, /{household}/notes): network first with a short timeout, fall back to the last cached copy.
 //   Inertia requests the same URL as HTML (first load) and as JSON (X-Inertia header, client-side
 //   navigation), so both are cached separately.
 // - Start page (/): network first; offline, redirect to a cached list page.
@@ -12,8 +12,8 @@ const ASSETS = `assets-${VERSION}`;
 const PAGES_HTML = `pages-html-${VERSION}`;
 const PAGES_INERTIA = `pages-inertia-${VERSION}`;
 const NETWORK_TIMEOUT_MS = 4000;
-// /{household}/lists and /{household}/lists/me
-const LIST_PAGE = /^\/[a-z0-9-]+\/lists(\/me)?$/;
+// Pages readable offline: /{household}/lists, /{household}/lists/me, /{household}/notes
+const LIST_PAGE = /^\/[a-z0-9-]+\/(lists(\/me)?|notes)$/;
 
 self.addEventListener('install', (event) => {
     event.waitUntil(precache());
