@@ -116,3 +116,35 @@ jobs:
                   labels: ${{ steps.meta.outputs.labels }}
                   cache-from: type=gha
                   cache-to: type=gha,mode=max
+
+    # Deploys exactly the image built above (sha-<commit>) to the server.
+    # The SSH key can only run huis-deploy there (see huis-infra, "Automatic deployment").
+    deploy:
+        name: Deploy
+        needs: [image]
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        runs-on: ubuntu-latest
+        # Secrets live in the "production" environment; GitHub also lists every deployment there.
+        environment:
+            name: production
+            url: https://new.huis.lu
+        # Never two deploys at once; a newer one waits instead of cancelling a running one.
+        concurrency:
+            group: deploy-production
+            cancel-in-progress: false
+        permissions:
+            contents: read
+        steps:
+            - name: Deploy sha-${{ github.sha }}
+              env:
+                  SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+                  KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+                  HOST: ${{ secrets.DEPLOY_HOST }}
+              run: |
+                  install -m 700 -d ~/.ssh
+                  printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy
+                  chmod 600 ~/.ssh/deploy
+                  # Pinned host key: connect only to our server, never trust on first use.
+                  printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+                  ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+                      "deploy@${HOST}" "sha-${GITHUB_SHA}"
