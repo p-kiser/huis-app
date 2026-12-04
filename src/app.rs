@@ -20,6 +20,12 @@ pub fn configure() -> ApplicationBuilder {
                 .health("/up");
         })
         .with_middleware(|middleware, _| {
+            // In production, Caddy terminates HTTPS and forwards requests over the
+            // Docker network. Trust X-Forwarded-* only from private networks, so the
+            // real client IP (rate limiting) and https:// URLs work, while clients
+            // on the internet can't spoof those headers.
+            middleware.trust_proxies(["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]);
+
             middleware.web(|web| {
                 web.append(inertia::middleware(HandleInertiaRequests))
                     .append(example_middleware);
