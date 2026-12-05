@@ -9,6 +9,7 @@ pub struct HandleInertiaRequests;
 /// The logged-in user, as every page sees it.
 #[derive(Serialize)]
 struct CurrentUser {
+    id: i64,
     name: String,
     email: String,
 }
@@ -55,7 +56,11 @@ impl inertia::Middleware for HandleInertiaRequests {
         Ok(props! {
             name => laravel::config().app.name.clone(),
             status => request.session().ok().and_then(|session| session.get::<String>("status")),
-            user => user.map(|user| CurrentUser { name: user.name, email: user.email }),
+            user => user.map(|user| CurrentUser {
+                id: user.id,
+                name: user.name,
+                email: user.email,
+            }),
             households,
             household,
         })

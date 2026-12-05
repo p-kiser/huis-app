@@ -1,0 +1,17 @@
+/** A household member as the expense forms need it. */
+export interface Member {
+    id: number;
+    name: string;
+}
+
+/** Today as `YYYY-MM-DD` in the browser's time zone (toISOString would be UTC). */
+export function today(): string {
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+/** A `YYYY-MM-DD` day as a Date; noon avoids it shifting a day in time zones far from UTC. */
+export function asDate(day: string): Date {
+    return new Date(`${day}T12:00:00`);
+}
