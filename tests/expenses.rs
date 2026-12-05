@@ -399,3 +399,135 @@ async fn another_households_expense_cannot_be_changed_or_deleted(app: Applicatio
 
     Ok(())
 }
+
+// --- Balance and settle up ----------------------------------------------------
+
+fn transfer(from: &User, to: &User, amount: &str) -> serde_json::Value {
+    json!({ "from": from.id, "to": to.id, "amount": amount, "spent_on": "2026-12-07" })
+}
+
+#[laravel::test]
+async fn the_page_suggests_how_to_settle_up(app: Application) -> laravel::Result<()> {
+    let (household, user, partner) = couple().await?;
+
+    app.post(format!("/{}/expenses", household.slug))
+        .acting_as(&user)
+        .json(changed(&user, &[user.id, partner.id]))
+        .await;
+
+    app.get(format!("/{}/expenses", household.slug))
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .has_count("settlements", 1)
+        .equals("settlements.0.from", partner.id)
+        .equals("settlements.0.to", user.id)
+        .equals("settlements.0.amount", 1500);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_transfer_settles_the_balance(app: Application) -> laravel::Result<()> {
+    let (household, user, partner) = couple().await?;
+
+    app.post(format!("/{}/expenses", household.slug))
+        .acting_as(&user)
+        .json(changed(&user, &[user.id, partner.id]))
+        .await;
+
+    app.post(format!("/{}/transfers", household.slug))
+        .acting_as(&partner)
+        .json(transfer(&partner, &user, "15"))
+        .await
+        .assert_redirect_to(format!("/{}/expenses", household.slug));
+
+    app.assert_database_has(
+        "expenses",
+        json!({ "kind": "transfer", "amount": 1500, "paid_by": partner.id, "created_by": partner.id, "category": null }),
+    )
+    .await;
+
+    app.get(format!("/{}/expenses", household.slug))
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .has_count("settlements", 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_partial_transfer_leaves_the_rest(app: Application) -> laravel::Result<()> {
+    let (household, user, partner) = couple().await?;
+
+    app.post(format!("/{}/expenses", household.slug))
+        .acting_as(&user)
+        .json(changed(&user, &[user.id, partner.id]))
+        .await;
+    app.post(format!("/{}/transfers", household.slug))
+        .acting_as(&partner)
+        .json(transfer(&partner, &user, "10"))
+        .await;
+
+    app.get(format!("/{}/expenses", household.slug))
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .has_count("settlements", 1)
+        .equals("settlements.0.amount", 500);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_transfer_needs_two_different_members(app: Application) -> laravel::Result<()> {
+    let (household, user, partner) = couple().await?;
+    let stranger = User::factory().create().await?;
+
+    for (from, to) in [(&user, &user), (&user, &stranger), (&stranger, &partner)] {
+        app.post(format!("/{}/transfers", household.slug))
+            .acting_as(&user)
+            .json(transfer(from, to, "10"))
+            .await
+            .assert_status(422);
+    }
+
+    app.post(format!("/{}/transfers", household.slug))
+        .acting_as(&user)
+        .json(transfer(&user, &partner, "abc"))
+        .await
+        .assert_invalid(&["amount"]);
+
+    app.assert_database_empty("expenses").await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_transfer_can_be_changed_but_not_as_an_expense(app: Application) -> laravel::Result<()> {
+    let (household, user, partner) = couple().await?;
+
+    app.post(format!("/{}/transfers", household.slug))
+        .acting_as(&user)
+        .json(transfer(&user, &partner, "10"))
+        .await;
+    let created = household.expenses().first().await?.expect("created");
+
+    app.put(format!("/{}/transfers/{}", household.slug, created.id))
+        .acting_as(&user)
+        .json(transfer(&user, &partner, "12.50"))
+        .await
+        .assert_redirect_to(format!("/{}/expenses", household.slug));
+    app.assert_database_has("expense_parts", json!({ "user_id": partner.id, "amount": 1250 }))
+        .await;
+
+    // The expense route doesn't turn a transfer into an expense.
+    app.put(format!("/{}/expenses/{}", household.slug, created.id))
+        .acting_as(&user)
+        .json(changed(&user, &[user.id, partner.id]))
+        .await
+        .assert_not_found();
+
+    Ok(())
+}

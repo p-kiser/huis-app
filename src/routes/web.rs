@@ -43,6 +43,10 @@ pub fn routes(route: &mut Router) {
             route
                 .delete("/{household}/expenses/{expense}", expenses::destroy)
                 .scope_bindings();
+            route.post("/{household}/transfers", expenses::store_transfer);
+            route
+                .put("/{household}/transfers/{expense}", expenses::update_transfer)
+                .scope_bindings();
         });
     });
 

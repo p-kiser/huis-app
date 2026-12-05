@@ -79,7 +79,25 @@
         "sharedBy": "Shared by",
         "paidByOn": "{{name}} · {{date}}",
         "onlyFor": "for {{names}}",
-        "confirmDelete": "Really delete this expense?"
+        "confirmDelete": "Really delete this expense?",
+        "balance": {
+            "title": "Balance",
+            "settled": "All settled up.",
+            "youOwe": "You owe {{name}} {{amount}}",
+            "owesYou": "{{name}} owes you {{amount}}",
+            "owes": "{{from}} owes {{to}} {{amount}}",
+            "settleUp": "Settle up"
+        },
+        "transfer": {
+            "title": "Payment",
+            "new": "Record a payment",
+            "edit": "Edit payment",
+            "fromTo": "{{from}} → {{to}}",
+            "from": "From",
+            "to": "To",
+            "hint": "A partial amount is fine too.",
+            "confirmDelete": "Really delete this payment?"
+        }
     },
     "categoryGroups": {
         "utilities": "Utilities",

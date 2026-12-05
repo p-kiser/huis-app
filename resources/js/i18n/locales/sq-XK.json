@@ -79,7 +79,25 @@
         "sharedBy": "Kush merr pjesë",
         "paidByOn": "{{name}} · {{date}}",
         "onlyFor": "për {{names}}",
-        "confirmDelete": "Ta fshij vërtet këtë shpenzim?"
+        "confirmDelete": "Ta fshij vërtet këtë shpenzim?",
+        "balance": {
+            "title": "Gjendja",
+            "settled": "Gjithçka është barazuar.",
+            "youOwe": "Ti i ke borxh {{name}} {{amount}}",
+            "owesYou": "{{name}} të ka borxh {{amount}}",
+            "owes": "{{from}} i ka borxh {{to}} {{amount}}",
+            "settleUp": "Regjistro pagesën"
+        },
+        "transfer": {
+            "title": "Pagesë",
+            "new": "Regjistro pagesën",
+            "edit": "Ndrysho pagesën",
+            "fromTo": "{{from}} → {{to}}",
+            "from": "Nga",
+            "to": "Për",
+            "hint": "Mund të jetë edhe shumë e pjesshme.",
+            "confirmDelete": "Ta fshij vërtet këtë pagesë?"
+        }
     },
     "categoryGroups": {
         "utilities": "Shërbimet",

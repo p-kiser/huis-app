@@ -7,6 +7,7 @@ use laravel::time::civil;
 use laravel::validation::{Field, RuleError, ValidationRule};
 use serde::Serialize;
 
+use crate::balances::{Entry, balances, settle};
 use crate::models::{Category, Expense, ExpenseKind, ExpensePart, ExpensePolicy, Household, User};
 use crate::money::{parse_chf, split_equally};
 
@@ -55,6 +56,21 @@ pub struct ExpenseInput {
     pub participants: Vec<i64>,
 }
 
+/// A settle-up payment from one member to another: stored as an expense of kind
+/// `transfer`, paid by `from`, with `to` as the only participant.
+#[laravel::input]
+#[validate(authenticated)]
+pub struct TransferInput {
+    #[validate(invalid = "errors.transfer.from")]
+    pub from: i64,
+    #[validate(invalid = "errors.transfer.to")]
+    pub to: i64,
+    #[validate(required.message("errors.expense.amount"), Amount)]
+    pub amount: String,
+    #[validate(required.message("errors.expense.date"), invalid = "errors.expense.date")]
+    pub spent_on: civil::Date,
+}
+
 /// The household's expenses, newest first. Membership is checked by `ensure_member`.
 pub async fn index(Authenticated(user): Authenticated<User>, household: Household) -> laravel::Result<Page> {
     let expenses = Expense::query()
@@ -64,6 +80,21 @@ pub async fn index(Authenticated(user): Authenticated<User>, household: Househol
         .latest(Expense::id)
         .get()
         .await?;
+
+    // Balances over everything, and the payments that would settle them.
+    let entries: Vec<Entry> = expenses
+        .iter()
+        .map(|expense| Entry {
+            paid_by: expense.paid_by,
+            amount: expense.amount,
+            parts: expense
+                .participants
+                .iter()
+                .map(|participant| (participant.id, participant.join.amount))
+                .collect(),
+        })
+        .collect();
+    let settlements = settle(&balances(&entries));
 
     // Which entries the current user may change (see `Expense::editable_by`).
     let editable: Vec<i64> = expenses
@@ -88,6 +119,7 @@ pub async fn index(Authenticated(user): Authenticated<User>, household: Househol
         props! {
             expenses,
             editable,
+            settlements,
             members,
             categories => Category::ALL.iter().map(|category| category.key()).collect::<Vec<_>>(),
         },
@@ -131,6 +163,10 @@ pub async fn update(
     Valid(input): Valid<ExpenseInput>,
 ) -> laravel::Result<Redirect> {
     user.authorize(ExpensePolicy::update, &expense).await?;
+    // Transfers have their own form and route.
+    if expense.kind != ExpenseKind::Expense {
+        laravel::abort!(404);
+    }
 
     let members = household.users().get().await?;
     let (amount, parts) = amount_and_parts(&input, &members)?;
@@ -152,6 +188,66 @@ pub async fn update(
     Ok(redirect!(index, &household))
 }
 
+pub async fn store_transfer(
+    Authenticated(user): Authenticated<User>,
+    household: Household,
+    Valid(input): Valid<TransferInput>,
+) -> laravel::Result<Redirect> {
+    let members = household.users().get().await?;
+    let (amount, receiver) = transfer_amount_and_receiver(&input, &members)?;
+
+    db::transaction(async |_| {
+        let transfer = create!(Expense {
+            household: &household,
+            kind: ExpenseKind::Transfer,
+            // The list shows "from → to"; a transfer has no title of its own.
+            title: "",
+            amount,
+            spent_on: input.spent_on,
+            category: None::<Category>,
+            paid_by: input.from,
+            created_by: user.id,
+        })
+        .await?;
+
+        save_parts(&transfer, &members, &[(receiver, amount)]).await
+    })
+    .await?;
+
+    Ok(redirect!(index, &household))
+}
+
+/// `{expense}` must be a transfer of `{household}`.
+pub async fn update_transfer(
+    Authenticated(user): Authenticated<User>,
+    household: Household,
+    mut expense: Expense,
+    Valid(input): Valid<TransferInput>,
+) -> laravel::Result<Redirect> {
+    user.authorize(ExpensePolicy::update, &expense).await?;
+    if expense.kind != ExpenseKind::Transfer {
+        laravel::abort!(404);
+    }
+
+    let members = household.users().get().await?;
+    let (amount, receiver) = transfer_amount_and_receiver(&input, &members)?;
+
+    db::transaction(async |_| {
+        update!(expense {
+            amount,
+            spent_on: input.spent_on,
+            paid_by: input.from,
+        })
+        .await?;
+
+        save_parts(&expense, &members, &[(receiver, amount)]).await
+    })
+    .await?;
+
+    Ok(redirect!(index, &household))
+}
+
+/// Expenses and transfers alike.
 pub async fn destroy(
     Authenticated(user): Authenticated<User>,
     household: Household,
@@ -183,6 +279,21 @@ fn amount_and_parts(input: &ExpenseInput, members: &[User]) -> laravel::Result<(
     };
 
     Ok((amount, parts))
+}
+
+/// The amount in Rappen and the receiver of a transfer. Sender and receiver must
+/// be two different members; the form doesn't offer anything else.
+fn transfer_amount_and_receiver(input: &TransferInput, members: &[User]) -> laravel::Result<(i64, i64)> {
+    let is_member = |id: i64| members.iter().any(|member| member.id == id);
+    if !is_member(input.from) || !is_member(input.to) || input.from == input.to {
+        laravel::abort!(422);
+    }
+
+    let Ok(amount) = parse_chf(&input.amount) else {
+        laravel::abort!(422);
+    };
+
+    Ok((amount, input.to))
 }
 
 /// Replaces the expense's parts: participants not in `parts` are removed.

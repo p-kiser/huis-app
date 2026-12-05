@@ -79,7 +79,25 @@
         "sharedBy": "Wer zahlt mit",
         "paidByOn": "{{name}} · {{date}}",
         "onlyFor": "für {{names}}",
-        "confirmDelete": "Ausgabe wirklich löschen?"
+        "confirmDelete": "Ausgabe wirklich löschen?",
+        "balance": {
+            "title": "Stand",
+            "settled": "Alles ausgeglichen.",
+            "youOwe": "Du schuldest {{name}} {{amount}}",
+            "owesYou": "{{name}} schuldet dir {{amount}}",
+            "owes": "{{from}} schuldet {{to}} {{amount}}",
+            "settleUp": "Ausgleich erfassen"
+        },
+        "transfer": {
+            "title": "Ausgleich",
+            "new": "Ausgleich erfassen",
+            "edit": "Ausgleich bearbeiten",
+            "fromTo": "{{from}} → {{to}}",
+            "from": "Von",
+            "to": "An",
+            "hint": "Auch ein Teilbetrag ist möglich.",
+            "confirmDelete": "Ausgleich wirklich löschen?"
+        }
     },
     "categoryGroups": {
         "utilities": "Nebenkosten",

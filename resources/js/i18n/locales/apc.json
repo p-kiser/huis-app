@@ -79,7 +79,25 @@
         "sharedBy": "مين بيشارك",
         "paidByOn": "{{name}} · {{date}}",
         "onlyFor": "لـ {{names}}",
-        "confirmDelete": "أكيد بدك تمحي هالمصروف؟"
+        "confirmDelete": "أكيد بدك تمحي هالمصروف؟",
+        "balance": {
+            "title": "الحساب",
+            "settled": "كل شي مسكّر.",
+            "youOwe": "عليك لـ {{name}} {{amount}}",
+            "owesYou": "{{name}} عليه إلك {{amount}}",
+            "owes": "{{from}} عليه لـ {{to}} {{amount}}",
+            "settleUp": "سجّل دفعة"
+        },
+        "transfer": {
+            "title": "دفعة",
+            "new": "سجّل دفعة",
+            "edit": "عدّل الدفعة",
+            "fromTo": "{{from}} ← {{to}}",
+            "from": "من",
+            "to": "لـ",
+            "hint": "فيك تدفع جزء من المبلغ كمان.",
+            "confirmDelete": "أكيد بدك تمحي هالدفعة؟"
+        }
     },
     "categoryGroups": {
         "utilities": "الخدمات",
