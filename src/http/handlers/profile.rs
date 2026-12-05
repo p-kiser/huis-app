@@ -4,7 +4,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::model::update;
 use laravel::prelude::*;
 
-use crate::models::User;
+use crate::models::{Locale, Theme, User};
 
 /// Messages are translation keys (resources/js/i18n/locales); the frontend translates them.
 #[laravel::input]
@@ -34,6 +34,18 @@ pub struct PasswordInput {
     pub password: Password,
 }
 
+/// Theme and/or language, saved whenever they're changed in the user menu.
+#[laravel::input]
+#[validate(authenticated)]
+pub struct PreferencesInput {
+    #[serde(default)]
+    #[validate(invalid = "errors.profile.theme")]
+    pub theme: Option<Theme>,
+    #[serde(default)]
+    #[validate(invalid = "errors.profile.locale")]
+    pub locale: Option<Locale>,
+}
+
 /// Name and email come from the shared `user` prop; the page needs nothing else.
 pub async fn edit() -> Page {
     inertia::render("Profile/Edit", props! {})
@@ -61,4 +73,19 @@ pub async fn update_password(
     .await?;
 
     Ok(redirect!(edit).with("status", "profile.passwordSaved"))
+}
+
+/// Saves what was sent; a missing field stays as it is. Back to the page the user was on.
+pub async fn update_preferences(
+    Authenticated(mut user): Authenticated<User>,
+    Valid(input): Valid<PreferencesInput>,
+) -> laravel::Result<Redirect> {
+    if let Some(theme) = input.theme {
+        update!(user { theme: Some(theme) }).await?;
+    }
+    if let Some(locale) = input.locale {
+        update!(user { locale: Some(locale) }).await?;
+    }
+
+    Ok(Redirect::back())
 }

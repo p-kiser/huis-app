@@ -2,7 +2,7 @@ use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 use serde::Serialize;
 
-use crate::models::User;
+use crate::models::{Locale, Theme, User};
 
 pub struct HandleInertiaRequests;
 
@@ -12,6 +12,9 @@ struct CurrentUser {
     id: i64,
     name: String,
     email: String,
+    /// `None` until chosen; the browser keeps its own choice until then.
+    theme: Option<Theme>,
+    locale: Option<Locale>,
 }
 
 /// A household in the switcher.
@@ -60,6 +63,8 @@ impl inertia::Middleware for HandleInertiaRequests {
                 id: user.id,
                 name: user.name,
                 email: user.email,
+                theme: user.theme,
+                locale: user.locale,
             }),
             households,
             household,

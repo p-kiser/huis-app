@@ -262,7 +262,9 @@
             "currentPassword": "The current password is wrong.",
             "passwordRequired": "Please enter a new password.",
             "passwordWeak": "The new password needs at least 8 characters.",
-            "passwordMismatch": "The two new passwords don't match."
+            "passwordMismatch": "The two new passwords don't match.",
+            "theme": "This theme doesn't exist.",
+            "locale": "This language doesn't exist."
         }
     }
 }

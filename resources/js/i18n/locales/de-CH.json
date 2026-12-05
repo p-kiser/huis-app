@@ -262,7 +262,9 @@
             "currentPassword": "Das aktuelle Passwort stimmt nicht.",
             "passwordRequired": "Bitte ein neues Passwort eingeben.",
             "passwordWeak": "Das neue Passwort braucht mindestens 8 Zeichen.",
-            "passwordMismatch": "Die beiden neuen Passwörter stimmen nicht überein."
+            "passwordMismatch": "Die beiden neuen Passwörter stimmen nicht überein.",
+            "theme": "Dieses Design gibt es nicht.",
+            "locale": "Diese Sprache gibt es nicht."
         }
     }
 }

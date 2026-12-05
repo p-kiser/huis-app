@@ -114,3 +114,52 @@ async fn the_new_password_must_be_long_enough_and_confirmed(app: Application) ->
 
     Ok(())
 }
+
+// --- Theme and language ----------------------------------------------------------
+
+#[laravel::test]
+async fn theme_and_language_are_saved_and_shared(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.put("/profile/preferences")
+        .acting_as(&user)
+        .json(json!({ "theme": "dunkel" }))
+        .await
+        .assert_redirect();
+    app.put("/profile/preferences")
+        .acting_as(&user)
+        .json(json!({ "locale": "apc" }))
+        .await
+        .assert_redirect();
+
+    // Each request changed only its own field.
+    app.assert_database_has("users", json!({ "id": user.id, "theme": "dunkel", "locale": "apc" }))
+        .await;
+
+    // `acting_as` uses the given model as it is, so load the saved state first.
+    let user = User::first_where(User::id.eq(user.id)).await?.expect("user exists");
+    app.get("/profile")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("user.theme", "dunkel")
+        .equals("user.locale", "apc");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn unknown_themes_and_languages_are_rejected(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.put("/profile/preferences")
+        .acting_as(&user)
+        .json(json!({ "theme": "neon", "locale": "fr-FR" }))
+        .await
+        .assert_invalid(&["theme", "locale"]);
+
+    app.assert_database_has("users", json!({ "id": user.id, "theme": null, "locale": null }))
+        .await;
+
+    Ok(())
+}

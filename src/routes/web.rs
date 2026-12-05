@@ -20,6 +20,7 @@ pub fn routes(route: &mut Router) {
         route.get("/profile", profile::edit);
         route.put("/profile", profile::update_name);
         route.put("/profile/password", profile::update_password);
+        route.put("/profile/preferences", profile::update_preferences);
 
         // Everything of a household. ensure_member answers 404 to non-members.
         route.middleware(ensure_member).group(|route| {

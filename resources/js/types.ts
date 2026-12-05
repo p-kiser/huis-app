@@ -1,3 +1,6 @@
+import type { Language } from './i18n';
+import type { Theme } from './lib/theme';
+
 /** Props every page receives from HandleInertiaRequests::share. */
 export interface SharedProps {
     name: string;
@@ -13,6 +16,9 @@ export interface CurrentUser {
     id: number;
     name: string;
     email: string;
+    /** Saved choices; null until the user picks one (the browser's own choice applies). */
+    theme: Theme | null;
+    locale: Language | null;
 }
 
 export interface HouseholdLink {

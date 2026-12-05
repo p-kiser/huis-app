@@ -10,4 +10,4 @@ pub use household::{Household, HouseholdFactory, Membership, slug_problem, slugi
 pub use item::{Item, ItemFactory, ItemPolicy};
 pub use note::{Note, NoteColor, NoteFactory};
 pub use recurring_expense::{RecurringExpense, RecurringExpenseFactory, RecurringExpensePolicy};
-pub use user::{User, UserFactory};
+pub use user::{Locale, Theme, User, UserFactory};
