@@ -1,7 +1,7 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::{expenses, households, items, lists, notes, recurring, sessions};
+use crate::http::handlers::{expenses, households, items, lists, notes, profile, recurring, sessions};
 use crate::http::middleware::ensure_member;
 
 pub fn routes(route: &mut Router) {
@@ -15,6 +15,12 @@ pub fn routes(route: &mut Router) {
         // The list's old URL; installed apps may still start there.
         route.redirect("/items", "/");
         route.post("/logout", sessions::destroy);
+
+        // `profile` is a reserved household slug, so this can't clash with `/{household}`.
+        route.get("/profile", profile::edit);
+        route.put("/profile", profile::update_name);
+        route.put("/profile/password", profile::update_password);
+        route.put("/profile/preferences", profile::update_preferences);
 
         // Everything of a household. ensure_member answers 404 to non-members.
         route.middleware(ensure_member).group(|route| {

@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Check, ChevronDown, LogOut, NotebookPen, ShoppingCart, Wallet, WifiOff } from 'lucide-react';
+import { Check, ChevronDown, LogOut, NotebookPen, ShoppingCart, UserRound, Wallet, WifiOff } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -8,7 +9,7 @@ import { languages, useLanguage } from '../i18n';
 import { clearPageCaches, useOnline } from '../lib/offline';
 import { themes, useTheme } from '../lib/theme';
 import { useDismiss } from '../lib/useDismiss';
-import type { HouseholdLink, SharedProps } from '../types';
+import type { CurrentUser, HouseholdLink, SharedProps } from '../types';
 
 interface Feature {
     /** Route segment after the household, e.g. `lists` in /love-castle/lists. */
@@ -40,7 +41,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                 ) : (
                     <span className="font-fancy font-semibold">{t('app.name')}</span>
                 )}
-                {user && <UserMenu name={user.name} email={user.email} online={online} />}
+                {user && <UserMenu user={user} online={online} />}
             </header>
 
             {!online && (
@@ -130,7 +131,8 @@ function HouseholdSwitcher({ current, households }: { current: HouseholdLink; ho
 }
 
 /** Initials as a button; opens name, email and logout. */
-function UserMenu({ name, email, online }: { name: string; email: string; online: boolean }) {
+function UserMenu({ user, online }: { user: CurrentUser; online: boolean }) {
+    const { name, email } = user;
     const initials = name
         .split(/\s+/)
         .filter(Boolean)
@@ -141,6 +143,25 @@ function UserMenu({ name, email, online }: { name: string; email: string; online
     const [theme, setTheme] = useTheme();
     const [language, setLanguage] = useLanguage();
     const { t } = useTranslation();
+
+    // The saved choices win over this browser's, e.g. on a new device or after logging in.
+    // Only a saved value that changed is applied (so a local switch isn't undone while
+    // its save is still on the way), and without saving it again.
+    const applied = useRef<{ theme?: string; locale?: string }>({});
+    useEffect(() => {
+        if (user.theme && user.theme !== applied.current.theme) {
+            applied.current.theme = user.theme;
+            if (user.theme !== theme) {
+                setTheme(user.theme, false);
+            }
+        }
+        if (user.locale && user.locale !== applied.current.locale) {
+            applied.current.locale = user.locale;
+            if (user.locale !== language) {
+                setLanguage(user.locale, false);
+            }
+        }
+    }, [user.theme, user.locale, theme, language, setTheme, setLanguage]);
 
     return (
         <details ref={menu} className="relative">
@@ -188,6 +209,15 @@ function UserMenu({ name, email, online }: { name: string; email: string; online
                         </button>
                     ))}
                 </div>
+                <Link
+                    href="/profile"
+                    // The layout stays mounted, so close the dropdown ourselves.
+                    onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}
+                    className="flex w-full items-center gap-2 border-b border-border px-4 py-2 text-start hover:bg-surface-muted"
+                >
+                    <UserRound className="size-4" aria-hidden />
+                    {t('user.profile')}
+                </Link>
                 <Link
                     href="/logout"
                     method="post"

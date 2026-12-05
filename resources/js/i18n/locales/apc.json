@@ -13,7 +13,22 @@
         "menu": "المستخدم: {{name}}",
         "design": "الشكل",
         "language": "اللغة",
-        "logout": "تسجيل الخروج"
+        "logout": "تسجيل الخروج",
+        "profile": "البروفايل"
+    },
+    "profile": {
+        "title": "البروفايل",
+        "back": "رجوع",
+        "nameTitle": "الاسم",
+        "name": "الاسم يلّي بيبيّن",
+        "email": "داخل كـ {{email}}",
+        "nameSaved": "انحفظ الاسم.",
+        "passwordTitle": "كلمة السر",
+        "currentPassword": "كلمة السر الحالية",
+        "newPassword": "كلمة سر جديدة (٨ حروف عالأقل)",
+        "confirmPassword": "عيد كلمة السر الجديدة",
+        "changePassword": "غيّر كلمة السر",
+        "passwordSaved": "تغيّرت كلمة السر."
     },
     "themes": {
         "rosa": "زهري",
@@ -240,6 +255,16 @@
         "recurring": {
             "interval": "هالتكرار مش موجود.",
             "endsBeforeStart": "لازم النهاية تكون بعد أول مرّة."
+        },
+        "profile": {
+            "nameRequired": "اكتب اسم.",
+            "nameTooLong": "بالكتير ١٠٠ حرف.",
+            "currentPassword": "كلمة السر الحالية غلط.",
+            "passwordRequired": "اكتب كلمة سر جديدة.",
+            "passwordWeak": "كلمة السر الجديدة لازم تكون ٨ حروف عالأقل.",
+            "passwordMismatch": "كلمتين السر الجداد مش متل بعض.",
+            "theme": "هالتصميم مش موجود.",
+            "locale": "هاللغة مش موجودة."
         }
     }
 }

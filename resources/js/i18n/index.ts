@@ -2,6 +2,8 @@ import i18n from 'i18next';
 import { useState } from 'react';
 import { initReactI18next, useTranslation } from 'react-i18next';
 
+import { savePreferences } from '../lib/preferences';
+
 import apc from './locales/apc.json';
 import deCH from './locales/de-CH.json';
 import enUS from './locales/en-US.json';
@@ -87,12 +89,15 @@ export function intlLocale(code: string = i18n.language): string {
     return languages.find((l) => l.code === code)?.intl ?? 'de-CH';
 }
 
-/** Current language and a setter that switches, updates <html lang/dir> and remembers it. */
-export function useLanguage(): [Language, (code: Language) => void] {
+/**
+ * Current language and a setter that switches, updates <html lang/dir>, remembers it in
+ * this browser and saves it for the user (`save`, off when the value comes from the server).
+ */
+export function useLanguage(): [Language, (code: Language, save?: boolean) => void] {
     const { i18n: instance } = useTranslation();
     const [language, setLanguage] = useState<Language>(instance.language as Language);
 
-    function change(code: Language) {
+    function change(code: Language, save = true) {
         setLanguage(code);
         void instance.changeLanguage(code);
         applyToDocument(code);
@@ -101,6 +106,10 @@ export function useLanguage(): [Language, (code: Language) => void] {
             localStorage.setItem(STORAGE_KEY, code);
         } catch {
             // Not remembered, but still switched.
+        }
+
+        if (save) {
+            savePreferences({ locale: code });
         }
     }
 

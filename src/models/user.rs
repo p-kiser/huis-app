@@ -1,9 +1,34 @@
 use laravel::auth::{Authenticatable, RememberToken};
 use laravel::hash::PasswordHash;
 use laravel::model::{BelongsToMany, Faker, IntoCreate, create, factory, model};
+use laravel::prelude::*;
 use laravel::time::Timestamp;
+use serde::{Deserialize, Serialize};
 
 use crate::models::{Household, Membership};
+
+/// The themes in resources/css/app.css.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "lowercase")]
+pub enum Theme {
+    Rosa,
+    Hell,
+    Dunkel,
+}
+
+/// The languages in resources/js/i18n (their i18next codes).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+pub enum Locale {
+    #[serde(rename = "de-CH")]
+    DeCh,
+    #[serde(rename = "en-US")]
+    EnUs,
+    #[serde(rename = "sq-XK")]
+    SqXk,
+    /// Levantine Arabic.
+    #[serde(rename = "apc")]
+    Apc,
+}
 
 #[model]
 #[derive(Authenticatable)]
@@ -16,6 +41,12 @@ pub struct User {
     pub password: PasswordHash,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
+    /// Chosen theme; `None` until the user picks one.
+    #[default]
+    pub theme: Option<Theme>,
+    /// Chosen language; `None` until the user picks one.
+    #[default]
+    pub locale: Option<Locale>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
