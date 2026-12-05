@@ -21,6 +21,12 @@ struct HouseholdLink {
 }
 
 impl inertia::Middleware for HandleInertiaRequests {
+    /// Encrypts the page data Inertia keeps in the browser history: after logout,
+    /// the back button can't show lists and notes anymore (the key is rotated on logout).
+    fn configure(&self, config: inertia::Config) -> inertia::Config {
+        config.encrypt_history(true)
+    }
+
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
         let user: Option<User> = request.user().await?;
 
