@@ -13,7 +13,22 @@
         "menu": "Benutzer: {{name}}",
         "design": "Design",
         "language": "Sprache",
-        "logout": "Abmelden"
+        "logout": "Abmelden",
+        "profile": "Profil"
+    },
+    "profile": {
+        "title": "Profil",
+        "back": "Zurück",
+        "nameTitle": "Name",
+        "name": "Anzeigename",
+        "email": "Angemeldet als {{email}}",
+        "nameSaved": "Name gespeichert.",
+        "passwordTitle": "Passwort",
+        "currentPassword": "Aktuelles Passwort",
+        "newPassword": "Neues Passwort (mind. 8 Zeichen)",
+        "confirmPassword": "Neues Passwort wiederholen",
+        "changePassword": "Passwort ändern",
+        "passwordSaved": "Passwort geändert."
     },
     "themes": {
         "rosa": "Rosa",
@@ -240,6 +255,14 @@
         "recurring": {
             "interval": "Diese Wiederholung gibt es nicht.",
             "endsBeforeStart": "Das Ende muss nach dem ersten Mal liegen."
+        },
+        "profile": {
+            "nameRequired": "Bitte einen Namen eingeben.",
+            "nameTooLong": "Höchstens 100 Zeichen.",
+            "currentPassword": "Das aktuelle Passwort stimmt nicht.",
+            "passwordRequired": "Bitte ein neues Passwort eingeben.",
+            "passwordWeak": "Das neue Passwort braucht mindestens 8 Zeichen.",
+            "passwordMismatch": "Die beiden neuen Passwörter stimmen nicht überein."
         }
     }
 }

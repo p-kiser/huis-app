@@ -13,7 +13,22 @@
         "menu": "Përdoruesi: {{name}}",
         "design": "Pamja",
         "language": "Gjuha",
-        "logout": "Dil"
+        "logout": "Dil",
+        "profile": "Profili"
+    },
+    "profile": {
+        "title": "Profili",
+        "back": "Prapa",
+        "nameTitle": "Emri",
+        "name": "Emri i shfaqur",
+        "email": "I kyçur si {{email}}",
+        "nameSaved": "Emri u ruajt.",
+        "passwordTitle": "Fjalëkalimi",
+        "currentPassword": "Fjalëkalimi aktual",
+        "newPassword": "Fjalëkalimi i ri (së paku 8 shenja)",
+        "confirmPassword": "Përsërite fjalëkalimin e ri",
+        "changePassword": "Ndrysho fjalëkalimin",
+        "passwordSaved": "Fjalëkalimi u ndryshua."
     },
     "themes": {
         "rosa": "Rozë",
@@ -240,6 +255,14 @@
         "recurring": {
             "interval": "Ky interval nuk ekziston.",
             "endsBeforeStart": "Fundi duhet të jetë pas herës së parë."
+        },
+        "profile": {
+            "nameRequired": "Shkruaj një emër.",
+            "nameTooLong": "Më së shumti 100 shenja.",
+            "currentPassword": "Fjalëkalimi aktual nuk është i saktë.",
+            "passwordRequired": "Shkruaj një fjalëkalim të ri.",
+            "passwordWeak": "Fjalëkalimi i ri duhet të ketë së paku 8 shenja.",
+            "passwordMismatch": "Dy fjalëkalimet e reja nuk përputhen."
         }
     }
 }

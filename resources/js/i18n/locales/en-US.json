@@ -13,7 +13,22 @@
         "menu": "User: {{name}}",
         "design": "Theme",
         "language": "Language",
-        "logout": "Log out"
+        "logout": "Log out",
+        "profile": "Profile"
+    },
+    "profile": {
+        "title": "Profile",
+        "back": "Back",
+        "nameTitle": "Name",
+        "name": "Display name",
+        "email": "Signed in as {{email}}",
+        "nameSaved": "Name saved.",
+        "passwordTitle": "Password",
+        "currentPassword": "Current password",
+        "newPassword": "New password (at least 8 characters)",
+        "confirmPassword": "Repeat new password",
+        "changePassword": "Change password",
+        "passwordSaved": "Password changed."
     },
     "themes": {
         "rosa": "Pink",
@@ -240,6 +255,14 @@
         "recurring": {
             "interval": "This interval doesn't exist.",
             "endsBeforeStart": "The end must be after the first time."
+        },
+        "profile": {
+            "nameRequired": "Please enter a name.",
+            "nameTooLong": "At most 100 characters.",
+            "currentPassword": "The current password is wrong.",
+            "passwordRequired": "Please enter a new password.",
+            "passwordWeak": "The new password needs at least 8 characters.",
+            "passwordMismatch": "The two new passwords don't match."
         }
     }
 }

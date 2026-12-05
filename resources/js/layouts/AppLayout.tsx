@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Check, ChevronDown, LogOut, NotebookPen, ShoppingCart, Wallet, WifiOff } from 'lucide-react';
+import { Check, ChevronDown, LogOut, NotebookPen, ShoppingCart, UserRound, Wallet, WifiOff } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -188,6 +188,15 @@ function UserMenu({ name, email, online }: { name: string; email: string; online
                         </button>
                     ))}
                 </div>
+                <Link
+                    href="/profile"
+                    // The layout stays mounted, so close the dropdown ourselves.
+                    onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}
+                    className="flex w-full items-center gap-2 border-b border-border px-4 py-2 text-start hover:bg-surface-muted"
+                >
+                    <UserRound className="size-4" aria-hidden />
+                    {t('user.profile')}
+                </Link>
                 <Link
                     href="/logout"
                     method="post"
