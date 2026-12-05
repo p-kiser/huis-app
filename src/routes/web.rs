@@ -1,7 +1,7 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::{expenses, households, items, lists, notes, sessions};
+use crate::http::handlers::{expenses, households, items, lists, notes, recurring, sessions};
 use crate::http::middleware::ensure_member;
 
 pub fn routes(route: &mut Router) {
@@ -42,6 +42,18 @@ pub fn routes(route: &mut Router) {
                 .scope_bindings();
             route
                 .delete("/{household}/expenses/{expense}", expenses::destroy)
+                .scope_bindings();
+            // Recurring expenses; the static segment `recurring` wins over `{expense}`.
+            route.get("/{household}/expenses/recurring", recurring::index);
+            route.post("/{household}/expenses/recurring", recurring::store);
+            route
+                .put("/{household}/expenses/recurring/{recurring_expense}", recurring::update)
+                .scope_bindings();
+            route
+                .delete(
+                    "/{household}/expenses/recurring/{recurring_expense}",
+                    recurring::destroy,
+                )
                 .scope_bindings();
             route.post("/{household}/transfers", expenses::store_transfer);
             route

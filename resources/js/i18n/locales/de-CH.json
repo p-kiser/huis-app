@@ -97,6 +97,24 @@
             "to": "An",
             "hint": "Auch ein Teilbetrag ist möglich.",
             "confirmDelete": "Ausgleich wirklich löschen?"
+        },
+        "recurring": {
+            "title": "Wiederkehrend",
+            "new": "Neu wiederkehrend",
+            "edit": "Wiederkehrend bearbeiten",
+            "empty": "Noch keine wiederkehrenden Ausgaben, z.B. Miete oder Abos.",
+            "interval": "Wie oft",
+            "monthly": "Monatlich",
+            "yearly": "Jährlich",
+            "monthlyOn": "Monatlich am {{day}}.",
+            "yearlyOn": "Jährlich am {{date}}",
+            "until": "bis {{date}}",
+            "startsOn": "Erstes Mal am",
+            "endsOn": "Endet am (optional)",
+            "hintNew": "Ab dem ersten Mal wird jeweils automatisch eine Ausgabe erfasst. Liegt es in der Vergangenheit, werden die fälligen Ausgaben gleich nachgetragen.",
+            "hintEdit": "Änderungen gelten für künftige Ausgaben; bereits erfasste bleiben, wie sie sind.",
+            "confirmDelete": "Wirklich löschen? Bereits erfasste Ausgaben bleiben.",
+            "generated": "Wiederkehrend"
         }
     },
     "categoryGroups": {
@@ -217,6 +235,10 @@
             "paidBy": "Bitte auswählen, wer bezahlt hat.",
             "participants": "Mindestens eine Person muss mitzahlen.",
             "notYours": "Diesen Eintrag können nur die Person, die ihn erfasst hat, und die Person, die bezahlt hat, ändern."
+        },
+        "recurring": {
+            "interval": "Diese Wiederholung gibt es nicht.",
+            "endsBeforeStart": "Das Ende muss nach dem ersten Mal liegen."
         }
     }
 }

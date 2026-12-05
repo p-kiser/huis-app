@@ -1,13 +1,17 @@
-import { Form, router, usePage } from '@inertiajs/react';
-import { ArrowRightLeft, Plus } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Form, Link, usePage } from '@inertiajs/react';
+import { ArrowRightLeft, Plus, Repeat } from 'lucide-react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Dialog, FormFooter, fieldClass, labelClass } from '../../components/Dialog';
+import { ExpenseFields } from '../../components/ExpenseFields';
 import { intlLocale } from '../../i18n';
 import { useServerMessage } from '../../i18n/serverMessages';
 import AppLayout from '../../layouts/AppLayout';
-import { categoryIcon, groupCategories } from '../../lib/categories';
+import { categoryIcon } from '../../lib/categories';
+import { asDate, today } from '../../lib/expenses';
+import type { Member } from '../../lib/expenses';
 import { formatChf, rappenToInput } from '../../lib/money';
 import { useOnline } from '../../lib/offline';
 import type { HouseholdLink, SharedProps } from '../../types';
@@ -23,13 +27,10 @@ interface Expense {
     category: string | null;
     paid_by: number;
     created_by: number;
+    /** The recurring expense it was created from. */
+    recurring_id: number | null;
     /** Who shares the expense, each with their part (in Rappen). A transfer's only participant is its receiver. */
     participants: { id: number; join: { amount: number } }[];
-}
-
-interface Member {
-    id: number;
-    name: string;
 }
 
 /** A suggested payment that settles the balances. */
@@ -55,13 +56,6 @@ type Editing = Expense | 'new' | null;
 
 /** What the transfer dialog shows: an existing transfer, a new one (maybe prefilled from a settlement), or nothing. */
 type TransferEditing = { transfer: Expense } | { preset: Settlement | null } | null;
-
-/** Today as `YYYY-MM-DD` in the browser's time zone (toISOString would be UTC). */
-function today(): string {
-    const now = new Date();
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
 
 /** Expenses grouped by month (`YYYY-MM`), keeping the server's order (newest first). */
 function byMonth(expenses: Expense[]): [string, Expense[]][] {
@@ -93,8 +87,6 @@ export default function Index() {
     const nameOf = (id: number) => members.find((member) => member.id === id)?.name ?? '?';
     const monthFormat = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' });
     const dayFormat = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
-    // Noon avoids the date shifting a day in time zones far from UTC.
-    const asDate = (day: string) => new Date(`${day}T12:00:00`);
 
     /** A settlement from the current user's point of view. */
     const describe = (settlement: Settlement) => {
@@ -112,15 +104,25 @@ export default function Index() {
         <div className="flex flex-col gap-4 p-4">
             <div className="flex items-center justify-between">
                 <h1 className="font-fancy text-xl font-semibold">{t('expenses.title')}</h1>
-                <button
-                    type="button"
-                    onClick={() => setEditing('new')}
-                    disabled={!online}
-                    className="flex items-center gap-1 rounded bg-accent px-3 py-2 text-sm font-medium text-accent-fg disabled:opacity-50"
-                >
-                    <Plus className="size-4" aria-hidden />
-                    {t('expenses.new')}
-                </button>
+                <div className="flex gap-2">
+                    <Link
+                        href={`/${household.slug}/expenses/recurring`}
+                        aria-label={t('expenses.recurring.title')}
+                        title={t('expenses.recurring.title')}
+                        className="flex items-center rounded border border-border px-3 py-2 hover:bg-surface-muted"
+                    >
+                        <Repeat className="size-4" aria-hidden />
+                    </Link>
+                    <button
+                        type="button"
+                        onClick={() => setEditing('new')}
+                        disabled={!online}
+                        className="flex items-center gap-1 rounded bg-accent px-3 py-2 text-sm font-medium text-accent-fg disabled:opacity-50"
+                    >
+                        <Plus className="size-4" aria-hidden />
+                        {t('expenses.new')}
+                    </button>
+                </div>
             </div>
 
             {expenses.length > 0 && (
@@ -195,13 +197,21 @@ export default function Index() {
                                                 <Icon className="size-5" aria-hidden />
                                             </span>
                                             <div className="min-w-0 flex-1">
-                                                <p className="truncate" dir="auto">
-                                                    {transfer
-                                                        ? t('expenses.transfer.fromTo', {
-                                                              from: nameOf(expense.paid_by),
-                                                              to: nameOf(receiverOf(expense)),
-                                                          })
-                                                        : expense.title}
+                                                <p className="flex items-center gap-1" dir="auto">
+                                                    <span className="truncate">
+                                                        {transfer
+                                                            ? t('expenses.transfer.fromTo', {
+                                                                  from: nameOf(expense.paid_by),
+                                                                  to: nameOf(receiverOf(expense)),
+                                                              })
+                                                            : expense.title}
+                                                    </span>
+                                                    {expense.recurring_id && (
+                                                        <Repeat
+                                                            className="size-3 shrink-0 text-muted"
+                                                            aria-label={t('expenses.recurring.generated')}
+                                                        />
+                                                    )}
                                                 </p>
                                                 <p className="text-sm text-muted">
                                                     {transfer
@@ -244,112 +254,6 @@ export default function Index() {
     );
 }
 
-/** A native modal dialog (Esc and backdrop handling for free), open while `open` is true. */
-function Dialog({
-    open,
-    label,
-    onClose,
-    children,
-}: {
-    open: boolean;
-    label: string;
-    onClose: () => void;
-    children: ReactNode;
-}) {
-    const dialog = useRef<HTMLDialogElement>(null);
-
-    useEffect(() => {
-        if (open) {
-            dialog.current?.showModal();
-        } else {
-            dialog.current?.close();
-        }
-    }, [open]);
-
-    return (
-        <dialog
-            ref={dialog}
-            onClose={onClose}
-            aria-label={label}
-            className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-lg bg-surface-solid p-0 text-fg shadow-xl backdrop:bg-black/40"
-        >
-            {open && children}
-        </dialog>
-    );
-}
-
-/** Delete (with confirmation) on the left, cancel and save on the right. */
-function FormFooter({
-    deleteAction,
-    confirmText,
-    processing,
-    onClose,
-}: {
-    /** URL to DELETE; no delete button without it. */
-    deleteAction: string | null;
-    confirmText: string;
-    processing: boolean;
-    onClose: () => void;
-}) {
-    const [confirmDelete, setConfirmDelete] = useState(false);
-    const { t } = useTranslation();
-
-    if (confirmDelete && deleteAction) {
-        return (
-            <div className="flex items-center justify-between gap-2 rounded bg-danger-surface p-3">
-                <span className="text-sm text-danger">{confirmText}</span>
-                <div className="flex gap-2">
-                    <button
-                        type="button"
-                        onClick={() => setConfirmDelete(false)}
-                        className="rounded px-3 py-1 text-sm hover:bg-danger-surface"
-                    >
-                        {t('actions.no')}
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => router.delete(deleteAction, { onSuccess: onClose })}
-                        className="rounded bg-danger px-3 py-1 text-sm text-white"
-                    >
-                        {t('actions.delete')}
-                    </button>
-                </div>
-            </div>
-        );
-    }
-
-    return (
-        <div className="flex items-center justify-between gap-2">
-            {deleteAction ? (
-                <button
-                    type="button"
-                    onClick={() => setConfirmDelete(true)}
-                    className="rounded px-3 py-2 text-sm text-danger hover:bg-danger-surface"
-                >
-                    {t('actions.delete')}
-                </button>
-            ) : (
-                <span />
-            )}
-            <div className="flex gap-2">
-                <button type="button" onClick={onClose} className="rounded px-3 py-2 text-sm hover:bg-surface-muted">
-                    {t('actions.cancel')}
-                </button>
-                <button
-                    type="submit"
-                    disabled={processing}
-                    className="rounded bg-accent px-4 py-2 text-sm font-medium text-accent-fg disabled:opacity-50"
-                >
-                    {t('actions.save')}
-                </button>
-            </div>
-        </div>
-    );
-}
-
-const fieldClass = 'rounded border border-border bg-surface-solid px-3 py-2';
-const labelClass = 'flex flex-col gap-1 text-sm';
-
 /** Add or change an expense. */
 function ExpenseForm({
     editing,
@@ -366,7 +270,6 @@ function ExpenseForm({
     online: boolean;
     onClose: () => void;
 }) {
-    const { user } = usePage<SharedProps>().props;
     const { t } = useTranslation();
     const serverMessage = useServerMessage();
 
@@ -433,55 +336,14 @@ function ExpenseForm({
                         {errors.amount && <p className="text-sm text-danger">{serverMessage(errors.amount)}</p>}
                         {errors.spent_on && <p className="text-sm text-danger">{serverMessage(errors.spent_on)}</p>}
 
-                        <label className={labelClass}>
-                            {t('expenses.category')}
-                            <select
-                                name="category"
-                                defaultValue={expense?.category ?? 'general.other'}
-                                className={fieldClass}
-                            >
-                                {groupCategories(categories).map(([group, keys]) => (
-                                    // Dynamic keys from the server can't be checked at compile time, hence the casts.
-                                    <optgroup key={group} label={t(`categoryGroups.${group}` as never)}>
-                                        {keys.map((key) => (
-                                            <option key={key} value={key}>
-                                                {t(`categories.${key}` as never)}
-                                            </option>
-                                        ))}
-                                    </optgroup>
-                                ))}
-                            </select>
-                        </label>
-                        {errors.category && <p className="text-sm text-danger">{serverMessage(errors.category)}</p>}
-
-                        <label className={labelClass}>
-                            {t('expenses.paidBy')}
-                            <select name="paid_by" defaultValue={expense?.paid_by ?? user?.id} className={fieldClass}>
-                                {members.map((member) => (
-                                    <option key={member.id} value={member.id}>
-                                        {member.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
-
-                        <fieldset className="flex flex-col gap-1 text-sm">
-                            <legend className="mb-1">{t('expenses.sharedBy')}</legend>
-                            {members.map((member) => (
-                                <label key={member.id} className="flex items-center gap-2">
-                                    <input
-                                        type="checkbox"
-                                        name="participants[]"
-                                        value={member.id}
-                                        defaultChecked={participants?.includes(member.id) ?? true}
-                                    />
-                                    {member.name}
-                                </label>
-                            ))}
-                        </fieldset>
-                        {errors.participants && (
-                            <p className="text-sm text-danger">{serverMessage(errors.participants)}</p>
-                        )}
+                        <ExpenseFields
+                            members={members}
+                            categories={categories}
+                            category={expense?.category}
+                            paidBy={expense?.paid_by}
+                            participants={participants}
+                            errors={errors}
+                        />
 
                         <FormFooter
                             deleteAction={expense ? `/${household.slug}/expenses/${expense.id}` : null}

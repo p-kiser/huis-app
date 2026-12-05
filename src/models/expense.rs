@@ -1,5 +1,5 @@
 use laravel::auth::{Access, policy};
-use laravel::model::{BelongsTo, BelongsToMany, Faker, IntoCreate, create, factory, join_row, model};
+use laravel::model::{BelongsTo, BelongsToMany, Faker, IntoCreate, create, factory, join_row, joined, model};
 use laravel::prelude::*;
 use laravel::time::{Timestamp, civil};
 use serde::{Deserialize, Serialize};
@@ -131,6 +131,9 @@ pub struct Expense {
     pub category: Option<Category>,
     pub paid_by: i64,
     pub created_by: i64,
+    /// The recurring expense this one was created from, if any.
+    #[default]
+    pub recurring_id: Option<i64>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -150,6 +153,25 @@ impl Expense {
     /// The one place for this rule: used by `ExpensePolicy` and for the UI.
     pub fn editable_by(&self, user: &User) -> bool {
         self.created_by == user.id || self.paid_by == user.id
+    }
+
+    /// Replaces the expense's parts (`(user_id, Rappen)`): participants not in `parts`
+    /// are removed. Every user in `parts` must be in `users`.
+    pub async fn save_parts(&self, users: &[User], parts: &[(i64, i64)]) -> laravel::Result<()> {
+        let rows: Vec<_> = parts
+            .iter()
+            .map(|(user_id, amount)| {
+                let participant = users
+                    .iter()
+                    .find(|user| user.id == *user_id)
+                    .expect("every participant is one of the users");
+                (participant, joined!(ExpensePart { amount: *amount }))
+            })
+            .collect();
+
+        self.participants().sync(rows).await?;
+
+        Ok(())
     }
 }
 

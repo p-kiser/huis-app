@@ -97,6 +97,24 @@
             "to": "To",
             "hint": "A partial amount is fine too.",
             "confirmDelete": "Really delete this payment?"
+        },
+        "recurring": {
+            "title": "Recurring",
+            "new": "New recurring",
+            "edit": "Edit recurring",
+            "empty": "No recurring expenses yet, e.g. rent or subscriptions.",
+            "interval": "How often",
+            "monthly": "Monthly",
+            "yearly": "Yearly",
+            "monthlyOn": "Monthly on day {{day}}",
+            "yearlyOn": "Yearly on {{date}}",
+            "until": "until {{date}}",
+            "startsOn": "First time on",
+            "endsOn": "Ends on (optional)",
+            "hintNew": "From the first time on, an expense is recorded automatically. If that's in the past, the due expenses are added right away.",
+            "hintEdit": "Changes apply to future expenses; the ones already recorded stay as they are.",
+            "confirmDelete": "Really delete? Expenses already recorded stay.",
+            "generated": "Recurring"
         }
     },
     "categoryGroups": {
@@ -217,6 +235,10 @@
             "paidBy": "Please choose who paid.",
             "participants": "At least one person has to share the expense.",
             "notYours": "Only the person who recorded this entry and the person who paid can change it."
+        },
+        "recurring": {
+            "interval": "This interval doesn't exist.",
+            "endsBeforeStart": "The end must be after the first time."
         }
     }
 }

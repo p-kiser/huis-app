@@ -1,21 +1,35 @@
 use laravel::auth::Authenticated;
 use laravel::db;
 use laravel::inertia::{self, Page, props};
-use laravel::model::{create, joined, update};
+use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::time::civil;
 use laravel::validation::{Field, RuleError, ValidationRule};
 use serde::Serialize;
 
 use crate::balances::{Entry, balances, settle};
-use crate::models::{Category, Expense, ExpenseKind, ExpensePart, ExpensePolicy, Household, User};
+use crate::models::{Category, Expense, ExpenseKind, ExpensePolicy, Household, User};
 use crate::money::{parse_chf, split_equally};
 
-/// A member as the expense form needs it: for "paid by" and "who shares".
+/// A member as the expense forms need it: for "paid by" and "who shares".
 #[derive(Serialize)]
-struct Member {
-    id: i64,
-    name: String,
+pub struct Member {
+    pub id: i64,
+    pub name: String,
+}
+
+/// The household's members for the forms.
+pub async fn members_of(household: &Household) -> laravel::Result<Vec<Member>> {
+    Ok(household
+        .users()
+        .get()
+        .await?
+        .into_iter()
+        .map(|user| Member {
+            id: user.id,
+            name: user.name,
+        })
+        .collect())
 }
 
 /// An amount as people type it (`12,50`, `1'234.50`); see `money::parse_chf`.
@@ -103,16 +117,7 @@ pub async fn index(Authenticated(user): Authenticated<User>, household: Househol
         .map(|expense| expense.id)
         .collect();
 
-    let members: Vec<Member> = household
-        .users()
-        .get()
-        .await?
-        .into_iter()
-        .map(|user| Member {
-            id: user.id,
-            name: user.name,
-        })
-        .collect();
+    let members = members_of(&household).await?;
 
     Ok(inertia::render(
         "Expenses/Index",
@@ -148,7 +153,7 @@ pub async fn store(
         })
         .await?;
 
-        save_parts(&expense, &members, &parts).await
+        expense.save_parts(&members, &parts).await
     })
     .await?;
 
@@ -181,7 +186,7 @@ pub async fn update(
         })
         .await?;
 
-        save_parts(&expense, &members, &parts).await
+        expense.save_parts(&members, &parts).await
     })
     .await?;
 
@@ -210,7 +215,7 @@ pub async fn store_transfer(
         })
         .await?;
 
-        save_parts(&transfer, &members, &[(receiver, amount)]).await
+        transfer.save_parts(&members, &[(receiver, amount)]).await
     })
     .await?;
 
@@ -240,7 +245,7 @@ pub async fn update_transfer(
         })
         .await?;
 
-        save_parts(&expense, &members, &[(receiver, amount)]).await
+        expense.save_parts(&members, &[(receiver, amount)]).await
     })
     .await?;
 
@@ -294,22 +299,4 @@ fn transfer_amount_and_receiver(input: &TransferInput, members: &[User]) -> lara
     };
 
     Ok((amount, input.to))
-}
-
-/// Replaces the expense's parts: participants not in `parts` are removed.
-async fn save_parts(expense: &Expense, members: &[User], parts: &[(i64, i64)]) -> laravel::Result<()> {
-    let rows: Vec<_> = parts
-        .iter()
-        .map(|(user_id, amount)| {
-            let participant = members
-                .iter()
-                .find(|member| member.id == *user_id)
-                .expect("checked by amount_and_parts");
-            (participant, joined!(ExpensePart { amount: *amount }))
-        })
-        .collect();
-
-    expense.participants().sync(rows).await?;
-
-    Ok(())
 }

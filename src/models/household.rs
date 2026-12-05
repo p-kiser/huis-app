@@ -1,7 +1,7 @@
 use laravel::model::{BelongsToMany, Faker, HasMany, IntoCreate, create, factory, join_row, model};
 use laravel::time::Timestamp;
 
-use crate::models::{Expense, Item, Note, User};
+use crate::models::{Expense, Item, Note, RecurringExpense, User};
 
 /// A household: the people who share lists, notes and expenses.
 #[model(route_key = "slug")]
@@ -20,6 +20,8 @@ pub struct Household {
     pub notes: HasMany<Note>,
     #[has_many]
     pub expenses: HasMany<Expense>,
+    #[has_many]
+    pub recurring_expenses: HasMany<RecurringExpense>,
 }
 
 impl Household {

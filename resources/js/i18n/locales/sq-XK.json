@@ -97,6 +97,24 @@
             "to": "Për",
             "hint": "Mund të jetë edhe shumë e pjesshme.",
             "confirmDelete": "Ta fshij vërtet këtë pagesë?"
+        },
+        "recurring": {
+            "title": "Të përsëritura",
+            "new": "E përsëritur e re",
+            "edit": "Ndrysho të përsëriturën",
+            "empty": "Ende nuk ka shpenzime të përsëritura, p.sh. qiraja ose abonimet.",
+            "interval": "Sa shpesh",
+            "monthly": "Çdo muaj",
+            "yearly": "Çdo vit",
+            "monthlyOn": "Çdo muaj më {{day}}",
+            "yearlyOn": "Çdo vit më {{date}}",
+            "until": "deri më {{date}}",
+            "startsOn": "Herën e parë më",
+            "endsOn": "Mbaron më (opsionale)",
+            "hintNew": "Nga hera e parë, shpenzimi regjistrohet automatikisht. Nëse është në të kaluarën, shpenzimet e duhura shtohen menjëherë.",
+            "hintEdit": "Ndryshimet vlejnë për shpenzimet e ardhshme; ato të regjistruara mbeten siç janë.",
+            "confirmDelete": "Ta fshij vërtet? Shpenzimet e regjistruara mbeten.",
+            "generated": "E përsëritur"
         }
     },
     "categoryGroups": {
@@ -217,6 +235,10 @@
             "paidBy": "Zgjidh kush ka paguar.",
             "participants": "Së paku një person duhet të marrë pjesë.",
             "notYours": "Këtë hyrje mund ta ndryshojnë vetëm personi që e ka regjistruar dhe personi që ka paguar."
+        },
+        "recurring": {
+            "interval": "Ky interval nuk ekziston.",
+            "endsBeforeStart": "Fundi duhet të jetë pas herës së parë."
         }
     }
 }
