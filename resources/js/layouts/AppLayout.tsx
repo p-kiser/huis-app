@@ -12,7 +12,7 @@ import { useDismiss } from '../lib/useDismiss';
 import type { CurrentUser, HouseholdLink, SharedProps } from '../types';
 
 interface Feature {
-    /** Route segment after the household, e.g. `lists` in /love-castle/lists. */
+    /** Route segment after the household, e.g. `lists` in /sunny-house/lists. */
     path: 'lists' | 'notes' | 'expenses';
     icon: LucideIcon;
     /** Background of the active tab, the feature's pastel (written out for Tailwind). */

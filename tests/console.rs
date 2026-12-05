@@ -46,9 +46,9 @@ async fn the_passwords_must_match(app: Application) {
 
 #[laravel::test]
 async fn a_user_can_be_created_in_a_household(app: Application) -> laravel::Result<()> {
-    let household = create!(Household::factory() { slug: "love-castle" }).await?;
+    let household = create!(Household::factory() { slug: "sunny-house" }).await?;
 
-    app.command("user:create --household love-castle --owner")
+    app.command("user:create --household sunny-house --owner")
         .expects_question("Name", "Pascal")
         .expects_question("Email address", "pascal@example.com")
         .expects_password("Password", "secret-password")

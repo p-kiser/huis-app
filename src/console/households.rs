@@ -6,7 +6,7 @@ use crate::models::{Household, Membership, User, slug_problem, slugify};
 /// Create a household.
 #[command("household:create")]
 pub async fn create_household(
-    /// Display name, e.g. "Love Castle".
+    /// Display name, e.g. "Sunny House".
     name: String,
     /// URL slug; generated from the name if omitted.
     #[arg(long)]
@@ -42,7 +42,7 @@ pub async fn create_household(
 /// Add an existing user to a household.
 #[command("household:add-user")]
 pub async fn add_user_to_household(
-    /// Slug of the household, e.g. love-castle.
+    /// Slug of the household, e.g. sunny-house.
     household: String,
     /// Email address of the user.
     email: String,

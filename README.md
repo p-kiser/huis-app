@@ -43,15 +43,15 @@ Everything (lists, later notes, recipes, ...) belongs to a household, at `/<hous
 A user can be in several households. There is no sign-up page; households and users are created on the command line:
 
 ```bash
-laravel household:create "Love Castle"                    # slug love-castle, or --slug ...
-laravel user:create --household love-castle [--owner]      # asks for name, email and password
-laravel household:add-user love-castle someone@example.com [--owner]
+laravel household:create "Sunny House"                    # slug sunny-house, or --slug ...
+laravel user:create --household sunny-house [--owner]      # asks for name, email and password
+laravel household:add-user sunny-house someone@example.com [--owner]
 ```
 
 On the server, run the same commands in the app container:
 
 ```bash
-cd /srv/huis && docker compose exec app /app/huis-app user:create --household love-castle
+cd /srv/huis && docker compose exec app /app/huis-app user:create --household sunny-house
 ```
 
 For local development, `laravel db:seed` adds a test user: `test@example.com` / `password` (add it to a household with `household:add-user`).

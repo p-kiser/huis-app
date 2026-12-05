@@ -118,7 +118,7 @@ mod tests {
 
     #[test]
     fn slugify_handles_spaces_umlauts_and_punctuation() {
-        assert_eq!(slugify("Love Castle"), "love-castle");
+        assert_eq!(slugify("Sunny House"), "sunny-house");
         assert_eq!(slugify("Hüsli Bärn"), "huesli-baern");
         assert_eq!(slugify("  Café & Co.  "), "cafe-co");
         assert_eq!(slugify("WG 3"), "wg-3");
@@ -126,7 +126,7 @@ mod tests {
 
     #[test]
     fn slug_problems_are_detected() {
-        assert_eq!(slug_problem("love-castle"), None);
+        assert_eq!(slug_problem("sunny-house"), None);
         assert!(slug_problem("").is_some());
         assert!(slug_problem("Love").is_some());
         assert!(slug_problem("-love").is_some());

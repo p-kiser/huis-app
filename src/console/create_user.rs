@@ -6,7 +6,7 @@ use crate::models::{Household, Membership, User};
 /// Create a user who can log in.
 #[command("user:create")]
 pub async fn create_user(
-    /// Add the new user to this household (slug), e.g. love-castle.
+    /// Add the new user to this household (slug), e.g. sunny-house.
     #[arg(long)]
     household: Option<String>,
     /// Add the user to the household as owner instead of member.

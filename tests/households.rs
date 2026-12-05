@@ -12,11 +12,11 @@ async fn a_household_gets_a_slug_from_its_name(app: Application) {
 
 #[laravel::test]
 async fn the_slug_can_be_set_by_hand(app: Application) {
-    app.command("household:create \"Love Castle\" --slug castle")
+    app.command("household:create \"Sunny House\" --slug sunny")
         .await
         .assert_successful();
 
-    app.assert_database_has("households", json!({ "name": "Love Castle", "slug": "castle" }))
+    app.assert_database_has("households", json!({ "name": "Sunny House", "slug": "sunny" }))
         .await;
 }
 
@@ -29,9 +29,9 @@ async fn reserved_slugs_are_rejected(app: Application) {
 
 #[laravel::test]
 async fn slugs_are_unique(app: Application) -> laravel::Result<()> {
-    create!(Household::factory() { slug: "love-castle" }).await?;
+    create!(Household::factory() { slug: "sunny-house" }).await?;
 
-    app.command("household:create \"Love Castle\"").await.assert_failed();
+    app.command("household:create \"Sunny House\"").await.assert_failed();
 
     app.assert_database_count("households", 1).await;
 
@@ -40,10 +40,10 @@ async fn slugs_are_unique(app: Application) -> laravel::Result<()> {
 
 #[laravel::test]
 async fn a_user_can_be_added_to_a_household(app: Application) -> laravel::Result<()> {
-    let household = create!(Household::factory() { slug: "love-castle" }).await?;
+    let household = create!(Household::factory() { slug: "sunny-house" }).await?;
     let user = create!(User::factory() { email: "pascal@example.com" }).await?;
 
-    app.command("household:add-user love-castle Pascal@Example.com --owner")
+    app.command("household:add-user sunny-house Pascal@Example.com --owner")
         .await
         .assert_successful();
 
@@ -58,13 +58,13 @@ async fn a_user_can_be_added_to_a_household(app: Application) -> laravel::Result
 
 #[laravel::test]
 async fn a_user_is_only_added_once(app: Application) -> laravel::Result<()> {
-    create!(Household::factory() { slug: "love-castle" }).await?;
+    create!(Household::factory() { slug: "sunny-house" }).await?;
     create!(User::factory() { email: "pascal@example.com" }).await?;
 
-    app.command("household:add-user love-castle pascal@example.com")
+    app.command("household:add-user sunny-house pascal@example.com")
         .await
         .assert_successful();
-    app.command("household:add-user love-castle pascal@example.com")
+    app.command("household:add-user sunny-house pascal@example.com")
         .await
         .assert_failed();
 
