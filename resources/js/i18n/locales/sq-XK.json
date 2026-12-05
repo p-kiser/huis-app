@@ -1,0 +1,106 @@
+{
+    "app": {
+        "name": "huis",
+        "offline": "Offline: mund të mos jetë e përditësuar, ndryshimet bëhen sërish kur të jeni online.",
+        "sections": "Seksionet"
+    },
+    "features": {
+        "lists": "Lista e blerjeve",
+        "notes": "Shënimet"
+    },
+    "user": {
+        "menu": "Përdoruesi: {{name}}",
+        "design": "Pamja",
+        "language": "Gjuha",
+        "logout": "Dil"
+    },
+    "themes": {
+        "rosa": "Rozë",
+        "hell": "E çelët",
+        "dunkel": "E errët"
+    },
+    "auth": {
+        "title": "Hyr",
+        "email": "Email",
+        "password": "Fjalëkalimi",
+        "remember": "Më mbaj të kyçur",
+        "submit": "Hyr"
+    },
+    "lists": {
+        "title": "Lista e blerjeve",
+        "tabs": "Listat",
+        "household": "Shtëpia",
+        "personal": "Personale",
+        "amount": "Sasia",
+        "item": "Artikulli",
+        "placeholder": "Molla?",
+        "add": "Shto",
+        "empty": "Lista është bosh.",
+        "bought": "{{name}} u ble"
+    },
+    "notes": {
+        "title": "Shënimet",
+        "new": "Shënim i ri",
+        "edit": "Ndrysho shënimin",
+        "note": "Shënim",
+        "noteTitle": "Titulli",
+        "bodyPlaceholder": "Shënim (**i trashë**, *i pjerrët*, - listë)",
+        "empty": "Ende nuk ka shënime.",
+        "filter": "Filtro sipas ngjyrës",
+        "color": "Ngjyra",
+        "showMosaic": "Shfaq si mozaik",
+        "showColumns": "Shfaq në kolona",
+        "confirmDelete": "Ta fshij vërtet shënimin?",
+        "formatting": "Formatimi",
+        "bold": "I trashë",
+        "italic": "I pjerrët",
+        "bulletList": "Listë me pika",
+        "numberedList": "Listë me numra",
+        "colors": {
+            "yellow": "E verdhë",
+            "pink": "Rozë",
+            "green": "E gjelbër",
+            "blue": "E kaltër",
+            "purple": "Vjollcë",
+            "gray": "Gri"
+        }
+    },
+    "actions": {
+        "save": "Ruaj",
+        "cancel": "Anulo",
+        "delete": "Fshij",
+        "no": "Jo"
+    },
+    "time": {
+        "justNow": "tani"
+    },
+    "errors": {
+        "item": {
+            "required": "Çfarë duhet të shtohet në listë?",
+            "tooLong": "Më së shumti 100 shenja."
+        },
+        "amount": {
+            "range": "Një sasi nga 1 deri në 99."
+        },
+        "note": {
+            "titleTooLong": "Titulli mund të ketë më së shumti 200 shenja.",
+            "bodyTooLong": "Shënimi mund të ketë më së shumti 10 000 shenja.",
+            "color": "Kjo ngjyrë nuk ekziston."
+        },
+        "login": {
+            "emailRequired": "Ju lutem shkruani adresën e email-it.",
+            "emailInvalid": "Kjo nuk është adresë e vlefshme email-i.",
+            "passwordRequired": "Ju lutem shkruani fjalëkalimin.",
+            "credentials": "Email-i ose fjalëkalimi nuk është i saktë."
+        },
+        "noHousehold": "Ende nuk je në asnjë shtëpi.",
+        "status": {
+            "403": "Nuk ke leje për këtë.",
+            "404": "Kjo faqe nuk ekziston.",
+            "419": "Faqja ishte e hapur shumë gjatë. Ju lutem rifreskojeni.",
+            "429": "Shumë përpjekje. Ju lutem prisni pak.",
+            "500": "Diçka shkoi keq.",
+            "503": "Tani për tani nuk është e arritshme. Provoni më vonë."
+        }
+    }
+}

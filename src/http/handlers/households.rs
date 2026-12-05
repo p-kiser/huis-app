@@ -8,7 +8,8 @@ use crate::models::User;
 #[laravel::auth::page(home)]
 pub async fn home(Authenticated(user): Authenticated<User>) -> laravel::Result<Redirect> {
     let Some(household) = user.households().query().first().await? else {
-        laravel::abort!(404, "Du bist noch in keinem Haus.");
+        // A translation key, like the validation messages; the error page translates it.
+        laravel::abort!(404, "errors.noHousehold");
     };
 
     Ok(redirect!(lists::index, &household))

@@ -1,0 +1,106 @@
+{
+    "app": {
+        "name": "huis",
+        "offline": "Offline: evtl. nicht aktuell, Änderungen sind erst wieder online möglich.",
+        "sections": "Bereiche"
+    },
+    "features": {
+        "lists": "Postiliste",
+        "notes": "Notizen"
+    },
+    "user": {
+        "menu": "Benutzer: {{name}}",
+        "design": "Design",
+        "language": "Sprache",
+        "logout": "Abmelden"
+    },
+    "themes": {
+        "rosa": "Rosa",
+        "hell": "Hell",
+        "dunkel": "Dunkel"
+    },
+    "auth": {
+        "title": "Anmelden",
+        "email": "E-Mail",
+        "password": "Passwort",
+        "remember": "Angemeldet bleiben",
+        "submit": "Anmelden"
+    },
+    "lists": {
+        "title": "Postiliste",
+        "tabs": "Listen",
+        "household": "Huis",
+        "personal": "Persönlich",
+        "amount": "Menge",
+        "item": "Artikel",
+        "placeholder": "Epfu?",
+        "add": "Hinzufügen",
+        "empty": "Die Liste ist leer.",
+        "bought": "{{name}} gekauft"
+    },
+    "notes": {
+        "title": "Notizen",
+        "new": "Neue Notiz",
+        "edit": "Notiz bearbeiten",
+        "note": "Notiz",
+        "noteTitle": "Titel",
+        "bodyPlaceholder": "Notiz (**fett**, *kursiv*, - Liste)",
+        "empty": "Noch keine Notizen.",
+        "filter": "Nach Farbe filtern",
+        "color": "Farbe",
+        "showMosaic": "Als Mosaik anzeigen",
+        "showColumns": "In Spalten anzeigen",
+        "confirmDelete": "Notiz wirklich löschen?",
+        "formatting": "Formatierung",
+        "bold": "Fett",
+        "italic": "Kursiv",
+        "bulletList": "Aufzählung",
+        "numberedList": "Nummerierte Liste",
+        "colors": {
+            "yellow": "Gelb",
+            "pink": "Rosa",
+            "green": "Grün",
+            "blue": "Blau",
+            "purple": "Violett",
+            "gray": "Grau"
+        }
+    },
+    "actions": {
+        "save": "Speichern",
+        "cancel": "Abbrechen",
+        "delete": "Löschen",
+        "no": "Nein"
+    },
+    "time": {
+        "justNow": "gerade eben"
+    },
+    "errors": {
+        "item": {
+            "required": "Was soll auf die Liste?",
+            "tooLong": "Höchstens 100 Zeichen."
+        },
+        "amount": {
+            "range": "Eine Menge von 1 bis 99."
+        },
+        "note": {
+            "titleTooLong": "Der Titel darf höchstens 200 Zeichen haben.",
+            "bodyTooLong": "Die Notiz darf höchstens 10'000 Zeichen haben.",
+            "color": "Diese Farbe gibt es nicht."
+        },
+        "login": {
+            "emailRequired": "Bitte die E-Mail-Adresse eingeben.",
+            "emailInvalid": "Das ist keine gültige E-Mail-Adresse.",
+            "passwordRequired": "Bitte das Passwort eingeben.",
+            "credentials": "E-Mail oder Passwort stimmt nicht."
+        },
+        "noHousehold": "Du bist noch in keinem Haus.",
+        "status": {
+            "403": "Dafür fehlt dir die Berechtigung.",
+            "404": "Diese Seite gibt es nicht.",
+            "419": "Die Seite war zu lange offen. Bitte neu laden.",
+            "429": "Zu viele Versuche. Bitte kurz warten.",
+            "500": "Da ist etwas schiefgelaufen.",
+            "503": "Gerade nicht erreichbar. Bitte später nochmals versuchen."
+        }
+    }
+}

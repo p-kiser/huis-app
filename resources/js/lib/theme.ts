@@ -1,13 +1,9 @@
 import { useState } from 'react';
 
-/** Themes defined in resources/css/app.css. */
-export const themes = [
-    { id: 'rosa', label: 'Rosa' },
-    { id: 'hell', label: 'Hell' },
-    { id: 'dunkel', label: 'Dunkel' },
-] as const;
+/** Themes defined in resources/css/app.css; their names are translated (themes.*). */
+export const themes = ['rosa', 'hell', 'dunkel'] as const;
 
-export type Theme = (typeof themes)[number]['id'];
+export type Theme = (typeof themes)[number];
 
 const STORAGE_KEY = 'huis-theme';
 
@@ -26,7 +22,7 @@ const browserColors: Record<Theme, string> = {
 export function useTheme(): [Theme, (theme: Theme) => void] {
     const [theme, setTheme] = useState<Theme>(() => {
         const current = document.documentElement.dataset.theme;
-        return themes.some((t) => t.id === current) ? (current as Theme) : 'rosa';
+        return themes.includes(current as Theme) ? (current as Theme) : 'rosa';
     });
 
     function change(next: Theme) {
