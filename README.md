@@ -1,6 +1,6 @@
 # huis
 
-Household web app: shopping list, recipes, notes. A personal learning project and a showcase for [Laravel Rust](https://laravel.com/blog/introducing-laravel-for-rust) (beta).
+Household web app: shopping list, recipes, notes. A personal learning project built with [Laravel Rust](https://laravel.com/blog/introducing-laravel-for-rust) (beta).
 
 ## Stack
 
