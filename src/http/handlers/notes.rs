@@ -4,15 +4,17 @@ use laravel::prelude::*;
 
 use crate::models::{Household, Note, NoteColor};
 
+/// Messages are translation keys (resources/js/i18n/locales); the frontend translates them.
 #[laravel::input(fills = Note)]
 #[validate(authenticated)]
 pub struct NoteInput {
     #[serde(default)]
-    #[validate(max_length(200))]
+    #[validate(max_length(200).message("errors.note.titleTooLong"))]
     pub title: String,
     #[serde(default)]
-    #[validate(max_length(10000))]
+    #[validate(max_length(10000).message("errors.note.bodyTooLong"))]
     pub body: String,
+    #[validate(invalid = "errors.note.color")]
     pub color: NoteColor,
 }
 

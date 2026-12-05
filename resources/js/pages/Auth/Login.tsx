@@ -1,8 +1,11 @@
 import { Form } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 
+import { useServerMessage } from '../../i18n/serverMessages';
+
 export default function Login() {
     const { t } = useTranslation();
+    const serverMessage = useServerMessage();
 
     return (
         <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-4 text-fg">
@@ -26,7 +29,7 @@ export default function Login() {
                                 autoComplete="username"
                                 className="rounded border border-border bg-surface-solid px-3 py-2"
                             />
-                            {errors.email && <span className="text-sm text-danger">{errors.email}</span>}
+                            {errors.email && <span className="text-sm text-danger">{serverMessage(errors.email)}</span>}
                         </label>
 
                         <label className="flex flex-col gap-1">
@@ -38,7 +41,9 @@ export default function Login() {
                                 autoComplete="current-password"
                                 className="rounded border border-border bg-surface-solid px-3 py-2"
                             />
-                            {errors.password && <span className="text-sm text-danger">{errors.password}</span>}
+                            {errors.password && (
+                                <span className="text-sm text-danger">{serverMessage(errors.password)}</span>
+                            )}
                         </label>
 
                         <label className="flex items-center gap-2">

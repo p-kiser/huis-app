@@ -5,12 +5,21 @@ use laravel::prelude::*;
 
 use crate::models::{Household, Item, User};
 
+/// Messages are translation keys (resources/js/i18n/locales); the frontend translates them.
 #[laravel::input(fills = Item)]
 #[validate(authenticated)]
 pub struct NewItem {
-    #[validate(required, max_length(100))]
+    #[validate(
+        required.message("errors.item.required"),
+        max_length(100).message("errors.item.tooLong")
+    )]
     pub name: String,
-    #[validate(required, min_value(1), max_value(99))]
+    #[validate(
+        required.message("errors.amount.range"),
+        min_value(1).message("errors.amount.range"),
+        max_value(99).message("errors.amount.range"),
+        invalid = "errors.amount.range"
+    )]
     pub amount: i32,
 }
 

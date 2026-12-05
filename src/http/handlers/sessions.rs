@@ -12,9 +12,12 @@ use crate::models::User;
 #[validate(anyone)]
 pub struct Login {
     #[transform(lowercase)]
-    #[validate(required, email)]
+    #[validate(
+        required.message("errors.login.emailRequired"),
+        email.message("errors.login.emailInvalid")
+    )]
     email: String,
-    #[validate(required)]
+    #[validate(required.message("errors.login.passwordRequired"))]
     password: Password,
     #[serde(default)]
     remember: bool,

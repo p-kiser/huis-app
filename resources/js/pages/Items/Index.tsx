@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { intlLocale } from '../../i18n';
+import { useServerMessage } from '../../i18n/serverMessages';
 import AppLayout from '../../layouts/AppLayout';
 import { useOnline } from '../../lib/offline';
 import { relativeTime, useNow } from '../../lib/time';
@@ -37,6 +38,7 @@ export default function Index({ items, list }: Props) {
     const online = useOnline();
     const { t, i18n } = useTranslation();
     const locale = intlLocale(i18n.language);
+    const serverMessage = useServerMessage();
     const tabs = tabsFor(household);
     const current = tabs.find((tab) => tab.list === list) ?? tabs[0];
 
@@ -97,8 +99,8 @@ export default function Index({ items, list }: Props) {
                                 +
                             </button>
                         </div>
-                        {errors.amount && <p className="text-sm text-danger">{errors.amount}</p>}
-                        {errors.name && <p className="text-sm text-danger">{errors.name}</p>}
+                        {errors.amount && <p className="text-sm text-danger">{serverMessage(errors.amount)}</p>}
+                        {errors.name && <p className="text-sm text-danger">{serverMessage(errors.name)}</p>}
                     </fieldset>
                 )}
             </Form>

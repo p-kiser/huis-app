@@ -23,6 +23,7 @@ import type { ReactNode, RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import NoteBody from '../../components/NoteBody';
+import { useServerMessage } from '../../i18n/serverMessages';
 import AppLayout from '../../layouts/AppLayout';
 import { continueList, toggleLinePrefix, wrapSelection } from '../../lib/markdownEditing';
 import { noteColorStyles, noteColors } from '../../lib/noteColors';
@@ -318,6 +319,7 @@ function NoteEditor({
     const body = useRef<HTMLTextAreaElement>(null);
     const [confirmDelete, setConfirmDelete] = useState(false);
     const { t } = useTranslation();
+    const serverMessage = useServerMessage();
     const note = editing === 'new' ? null : editing;
 
     useEffect(() => {
@@ -388,8 +390,9 @@ function NoteEditor({
                                 aria-label={t('notes.note')}
                                 className="rounded border border-border px-3 py-2"
                             />
-                            {errors.title && <p className="text-sm text-danger">{errors.title}</p>}
-                            {errors.body && <p className="text-sm text-danger">{errors.body}</p>}
+                            {errors.title && <p className="text-sm text-danger">{serverMessage(errors.title)}</p>}
+                            {errors.body && <p className="text-sm text-danger">{serverMessage(errors.body)}</p>}
+                            {errors.color && <p className="text-sm text-danger">{serverMessage(errors.color)}</p>}
 
                             <div className="flex gap-2" role="radiogroup" aria-label={t('notes.color')}>
                                 {noteColors.map((color) => (

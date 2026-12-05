@@ -73,5 +73,34 @@
     },
     "time": {
         "justNow": "just now"
+    },
+    "errors": {
+        "item": {
+            "required": "What should go on the list?",
+            "tooLong": "At most 100 characters."
+        },
+        "amount": {
+            "range": "An amount from 1 to 99."
+        },
+        "note": {
+            "titleTooLong": "The title can be at most 200 characters.",
+            "bodyTooLong": "The note can be at most 10,000 characters.",
+            "color": "That color doesn't exist."
+        },
+        "login": {
+            "emailRequired": "Please enter your email address.",
+            "emailInvalid": "That isn't a valid email address.",
+            "passwordRequired": "Please enter your password.",
+            "credentials": "Wrong email or password."
+        },
+        "noHousehold": "You aren't in a household yet.",
+        "status": {
+            "403": "You're not allowed to do that.",
+            "404": "This page doesn't exist.",
+            "419": "The page was open too long. Please reload.",
+            "429": "Too many attempts. Please wait a moment.",
+            "500": "Something went wrong.",
+            "503": "Not available right now. Please try again later."
+        }
     }
 }
