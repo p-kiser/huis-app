@@ -85,6 +85,8 @@ export default function Index({ items, list }: Props) {
                                 type="text"
                                 name="name"
                                 placeholder={t('lists.placeholder')}
+                                // The user's own text keeps its direction, whatever the UI language.
+                                dir="auto"
                                 required
                                 maxLength={100}
                                 aria-label={t('lists.item')}
@@ -111,9 +113,9 @@ export default function Index({ items, list }: Props) {
                 <ul className="divide-y divide-border">
                     {items.map((item) => (
                         <li key={item.id} className="flex items-center gap-3 py-3">
-                            <span className="w-8 text-right text-muted tabular-nums">{item.amount}×</span>
+                            <span className="w-8 text-end text-muted tabular-nums">{item.amount}×</span>
                             <div className="flex grow flex-col">
-                                <span>{item.name}</span>
+                                <span dir="auto">{item.name}</span>
                                 <span className="text-xs text-muted">
                                     {relativeTime(item.created_at, now, locale, t('time.justNow'))}
                                 </span>

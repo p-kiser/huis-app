@@ -289,7 +289,7 @@ function NoteCard({ note, onOpen, className = '' }: { note: Note; onOpen: () => 
                     }
                     listeners?.onKeyDown?.(event);
                 }}
-                className={`flex h-full cursor-pointer flex-col gap-1 overflow-hidden rounded-lg border p-3 text-left shadow-sm select-none [-webkit-touch-callout:none] ${
+                className={`flex h-full cursor-pointer flex-col gap-1 overflow-hidden rounded-lg border p-3 text-start shadow-sm select-none [-webkit-touch-callout:none] ${
                     noteColorStyles[note.color].card
                 } ${isDragging ? 'shadow-lg ring-2 ring-fg/20' : ''}`}
             >
@@ -357,6 +357,7 @@ function NoteEditor({
                                 name="title"
                                 defaultValue={note?.title ?? ''}
                                 placeholder={t('notes.noteTitle')}
+                                dir="auto"
                                 maxLength={200}
                                 aria-label={t('notes.noteTitle')}
                                 className="rounded border border-border px-3 py-2 font-semibold"
@@ -385,6 +386,7 @@ function NoteEditor({
                                 name="body"
                                 defaultValue={note?.body ?? ''}
                                 placeholder={t('notes.bodyPlaceholder')}
+                                dir="auto"
                                 rows={8}
                                 maxLength={10000}
                                 aria-label={t('notes.note')}

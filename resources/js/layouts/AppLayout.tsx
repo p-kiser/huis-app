@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { languages, useLanguage } from '../i18n';
 import { clearPageCaches, useOnline } from '../lib/offline';
 import { themes, useTheme } from '../lib/theme';
+import { useDismiss } from '../lib/useDismiss';
 import type { HouseholdLink, SharedProps } from '../types';
 
 interface Feature {
@@ -97,18 +98,19 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 /** The current household; a dropdown to the others when there is more than one. */
 function HouseholdSwitcher({ current, households }: { current: HouseholdLink; households: HouseholdLink[] }) {
     const others = households.filter((household) => household.slug !== current.slug);
+    const menu = useDismiss();
 
     if (others.length === 0) {
         return <span className="font-fancy font-semibold">{current.name}</span>;
     }
 
     return (
-        <details className="relative">
+        <details ref={menu} className="relative">
             <summary className="font-fancy flex cursor-pointer list-none items-center gap-1 font-semibold">
                 {current.name}
                 <ChevronDown className="size-4" aria-hidden />
             </summary>
-            <ul className="absolute left-0 z-10 mt-2 min-w-48 rounded border border-border bg-surface-solid py-1 shadow-lg">
+            <ul className="absolute start-0 z-10 mt-2 min-w-48 rounded border border-border bg-surface-solid py-1 shadow-lg">
                 {others.map((household) => (
                     <li key={household.slug}>
                         <Link
@@ -134,12 +136,13 @@ function UserMenu({ name, email, online }: { name: string; email: string; online
         .slice(0, 2)
         .map((part) => part[0]?.toUpperCase())
         .join('');
+    const menu = useDismiss();
     const [theme, setTheme] = useTheme();
     const [language, setLanguage] = useLanguage();
     const { t } = useTranslation();
 
     return (
-        <details className="relative">
+        <details ref={menu} className="relative">
             <summary
                 className="flex size-9 cursor-pointer list-none items-center justify-center rounded-full bg-accent text-sm font-medium text-accent-fg"
                 aria-label={t('user.menu', { name })}
@@ -147,7 +150,7 @@ function UserMenu({ name, email, online }: { name: string; email: string; online
             >
                 {initials}
             </summary>
-            <div className="absolute right-0 z-10 mt-2 min-w-56 rounded border border-border bg-surface-solid py-1 shadow-lg">
+            <div className="absolute end-0 z-10 mt-2 min-w-56 rounded border border-border bg-surface-solid py-1 shadow-lg">
                 <div className="border-b border-border px-4 py-2">
                     <p className="font-medium">{name}</p>
                     <p className="text-sm text-muted">{email}</p>
@@ -160,7 +163,7 @@ function UserMenu({ name, email, online }: { name: string; email: string; online
                             type="button"
                             onClick={() => setTheme(option)}
                             aria-pressed={theme === option}
-                            className="flex w-full items-center justify-between px-4 py-2 text-left hover:bg-surface-muted"
+                            className="flex w-full items-center justify-between px-4 py-2 text-start hover:bg-surface-muted"
                         >
                             {t(`themes.${option}`)}
                             {theme === option && <Check className="size-4" aria-hidden />}
@@ -177,7 +180,7 @@ function UserMenu({ name, email, online }: { name: string; email: string; online
                             aria-pressed={language === option.code}
                             // Each language's name in its own language, so you find yours in any UI language.
                             lang={option.code}
-                            className="flex w-full items-center justify-between px-4 py-2 text-left hover:bg-surface-muted"
+                            className="flex w-full items-center justify-between px-4 py-2 text-start hover:bg-surface-muted"
                         >
                             {option.label}
                             {language === option.code && <Check className="size-4" aria-hidden />}
@@ -190,7 +193,7 @@ function UserMenu({ name, email, online }: { name: string; email: string; online
                     as="button"
                     disabled={!online}
                     onSuccess={() => void clearPageCaches()}
-                    className="flex w-full items-center gap-2 px-4 py-2 text-left hover:bg-surface-muted disabled:opacity-40"
+                    className="flex w-full items-center gap-2 px-4 py-2 text-start hover:bg-surface-muted disabled:opacity-40"
                 >
                     <LogOut className="size-4" aria-hidden />
                     {t('user.logout')}

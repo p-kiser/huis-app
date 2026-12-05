@@ -9,7 +9,11 @@ const allowedElements = ['p', 'br', 'strong', 'em', 'ul', 'ol', 'li', 'code'];
 
 export default function NoteBody({ markdown }: { markdown: string }) {
     return (
-        <div className="text-sm break-words [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1 [&_ul]:list-disc [&_ul]:pl-5">
+        // dir="auto": a German note stays left-to-right in the Arabic UI, and vice versa.
+        <div
+            dir="auto"
+            className="text-sm break-words [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:ps-5 [&_p]:my-1 [&_ul]:list-disc [&_ul]:ps-5"
+        >
             <Markdown
                 // A single line break stays a line break, like in a chat or the old jot.
                 remarkPlugins={[remarkBreaks]}

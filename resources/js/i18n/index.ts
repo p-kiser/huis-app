@@ -2,8 +2,10 @@ import i18n from 'i18next';
 import { useState } from 'react';
 import { initReactI18next, useTranslation } from 'react-i18next';
 
+import apc from './locales/apc.json';
 import deCH from './locales/de-CH.json';
 import enUS from './locales/en-US.json';
+import sqXK from './locales/sq-XK.json';
 
 /**
  * Supported languages. `code` is the i18next language and the stored choice, `intl` the
@@ -12,6 +14,9 @@ import enUS from './locales/en-US.json';
 export const languages = [
     { code: 'de-CH', label: 'Deutsch', intl: 'de-CH', dir: 'ltr' },
     { code: 'en-US', label: 'English', intl: 'en-US', dir: 'ltr' },
+    { code: 'sq-XK', label: 'Shqip', intl: 'sq-XK', dir: 'ltr' },
+    // Levantine Arabic. Browsers have no Intl data for `apc`, so dates and numbers use Arabic.
+    { code: 'apc', label: 'عربي شامي', intl: 'ar', dir: 'rtl' },
 ] as const;
 
 export type Language = (typeof languages)[number]['code'];
@@ -40,7 +45,9 @@ function detect(): Language {
     for (const wanted of navigator.languages ?? [navigator.language]) {
         const prefix = wanted.split('-')[0];
         const match =
-            languages.find((l) => l.code === wanted) ?? languages.find((l) => l.code.startsWith(`${prefix}-`));
+            languages.find((l) => l.code === wanted) ??
+            // By language only: de-DE -> de-CH, sq -> sq-XK, ar-LB -> apc (via its Intl locale "ar").
+            languages.find((l) => l.code.split('-')[0] === prefix || l.intl.split('-')[0] === prefix);
         if (match) {
             return match.code;
         }
@@ -60,9 +67,13 @@ const initial = detect();
 applyToDocument(initial);
 
 void i18n.use(initReactI18next).init({
+    // `satisfies` makes every language provide exactly the keys of de-CH: a missing or
+    // misspelled key in another language fails the type check.
     resources: {
         'de-CH': { translation: deCH },
-        'en-US': { translation: enUS },
+        'en-US': { translation: enUS satisfies typeof deCH },
+        'sq-XK': { translation: sqXK satisfies typeof deCH },
+        apc: { translation: apc satisfies typeof deCH },
     },
     lng: initial,
     // A missing key falls back to German instead of showing "notes.new".
