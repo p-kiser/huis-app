@@ -69,6 +69,7 @@
     "expenses": {
         "title": "Ausgaben",
         "new": "Neue Ausgabe",
+        "edit": "Ausgabe bearbeiten",
         "empty": "Noch keine Ausgaben.",
         "what": "Wofür?",
         "amount": "Betrag (CHF)",
@@ -76,7 +77,9 @@
         "category": "Kategorie",
         "paidBy": "Bezahlt von",
         "sharedBy": "Wer zahlt mit",
-        "paidByOn": "{{name}} · {{date}}"
+        "paidByOn": "{{name}} · {{date}}",
+        "onlyFor": "für {{names}}",
+        "confirmDelete": "Ausgabe wirklich löschen?"
     },
     "categoryGroups": {
         "utilities": "Nebenkosten",
@@ -194,7 +197,8 @@
             "date": "Bitte ein gültiges Datum wählen.",
             "category": "Diese Kategorie gibt es nicht.",
             "paidBy": "Bitte auswählen, wer bezahlt hat.",
-            "participants": "Mindestens eine Person muss mitzahlen."
+            "participants": "Mindestens eine Person muss mitzahlen.",
+            "notYours": "Diesen Eintrag können nur die Person, die ihn erfasst hat, und die Person, die bezahlt hat, ändern."
         }
     }
 }

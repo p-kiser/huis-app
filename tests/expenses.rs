@@ -219,3 +219,183 @@ async fn another_households_expenses_are_not_found(app: Application) -> laravel:
 
     Ok(())
 }
+
+// --- Edit and delete: creator or payer ----------------------------------------
+
+fn changed(user: &User, participants: &[i64]) -> serde_json::Value {
+    json!({
+        "title": "Coop",
+        "amount": "30",
+        "spent_on": "2026-12-06",
+        "category": "food.groceries",
+        "paid_by": user.id,
+        "participants": participants,
+    })
+}
+
+#[laravel::test]
+async fn the_creator_can_change_an_expense(app: Application) -> laravel::Result<()> {
+    let (household, user, partner) = couple().await?;
+    let expense = Expense::factory()
+        .for_(Expense::household, &household)
+        .for_(Expense::payer, &partner)
+        .for_(Expense::creator, &user)
+        .create()
+        .await?;
+
+    app.put(format!("/{}/expenses/{}", household.slug, expense.id))
+        .acting_as(&user)
+        .json(changed(&user, &[user.id, partner.id]))
+        .await
+        .assert_redirect_to(format!("/{}/expenses", household.slug));
+
+    app.assert_database_has(
+        "expenses",
+        json!({ "id": expense.id, "title": "Coop", "amount": 3000, "paid_by": user.id }),
+    )
+    .await;
+    app.assert_database_has(
+        "expense_parts",
+        json!({ "expense_id": expense.id, "user_id": partner.id, "amount": 1500 }),
+    )
+    .await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn changing_the_participants_replaces_the_parts(app: Application) -> laravel::Result<()> {
+    let (household, user, partner) = couple().await?;
+
+    app.post(format!("/{}/expenses", household.slug))
+        .acting_as(&user)
+        .json(changed(&user, &[user.id, partner.id]))
+        .await;
+    let expense = household.expenses().first().await?.expect("created");
+
+    app.put(format!("/{}/expenses/{}", household.slug, expense.id))
+        .acting_as(&user)
+        .json(changed(&user, &[partner.id]))
+        .await
+        .assert_redirect_to(format!("/{}/expenses", household.slug));
+
+    app.assert_database_count("expense_parts", 1).await;
+    app.assert_database_has(
+        "expense_parts",
+        json!({ "expense_id": expense.id, "user_id": partner.id, "amount": 3000 }),
+    )
+    .await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_payer_can_change_and_delete_an_expense(app: Application) -> laravel::Result<()> {
+    let (household, user, partner) = couple().await?;
+    // Recorded by the partner, paid by the user.
+    let expense = Expense::factory()
+        .for_(Expense::household, &household)
+        .for_(Expense::payer, &user)
+        .for_(Expense::creator, &partner)
+        .create()
+        .await?;
+
+    app.put(format!("/{}/expenses/{}", household.slug, expense.id))
+        .acting_as(&user)
+        .json(changed(&user, &[user.id]))
+        .await
+        .assert_redirect_to(format!("/{}/expenses", household.slug));
+
+    app.delete(format!("/{}/expenses/{}", household.slug, expense.id))
+        .acting_as(&user)
+        .await
+        .assert_redirect_to(format!("/{}/expenses", household.slug));
+
+    app.assert_model_missing(&expense).await;
+    app.assert_database_empty("expense_parts").await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn other_members_cannot_change_or_delete(app: Application) -> laravel::Result<()> {
+    let (household, user, partner) = couple().await?;
+    // Recorded and paid by the partner.
+    let expense = Expense::factory()
+        .for_(Expense::household, &household)
+        .for_(Expense::payer, &partner)
+        .for_(Expense::creator, &partner)
+        .create()
+        .await?;
+
+    app.put(format!("/{}/expenses/{}", household.slug, expense.id))
+        .acting_as(&user)
+        .json(changed(&user, &[user.id]))
+        .await
+        .assert_status(403);
+
+    app.delete(format!("/{}/expenses/{}", household.slug, expense.id))
+        .acting_as(&user)
+        .await
+        .assert_status(403);
+
+    app.assert_model_exists(&expense).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_page_says_which_entries_are_editable(app: Application) -> laravel::Result<()> {
+    let (household, user, partner) = couple().await?;
+    let mine = Expense::factory()
+        .for_(Expense::household, &household)
+        .for_(Expense::payer, &partner)
+        .for_(Expense::creator, &user)
+        .create()
+        .await?;
+    Expense::factory()
+        .for_(Expense::household, &household)
+        .for_(Expense::payer, &partner)
+        .for_(Expense::creator, &partner)
+        .create()
+        .await?;
+
+    app.get(format!("/{}/expenses", household.slug))
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .has_count("editable", 1)
+        .equals("editable.0", mine.id);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn another_households_expense_cannot_be_changed_or_deleted(app: Application) -> laravel::Result<()> {
+    let (household, user) = household_with_member().await?;
+    let other = app::models::Household::factory().create().await?;
+    // Even recorded by the user: it belongs to a household they're not in.
+    let expense = Expense::factory()
+        .for_(Expense::household, &other)
+        .for_(Expense::payer, &user)
+        .for_(Expense::creator, &user)
+        .create()
+        .await?;
+
+    for slug in [&other.slug, &household.slug] {
+        app.put(format!("/{}/expenses/{}", slug, expense.id))
+            .acting_as(&user)
+            .json(changed(&user, &[user.id]))
+            .await
+            .assert_not_found();
+
+        app.delete(format!("/{}/expenses/{}", slug, expense.id))
+            .acting_as(&user)
+            .await
+            .assert_not_found();
+    }
+
+    app.assert_model_exists(&expense).await;
+
+    Ok(())
+}

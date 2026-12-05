@@ -37,6 +37,12 @@ pub fn routes(route: &mut Router) {
 
             route.get("/{household}/expenses", expenses::index);
             route.post("/{household}/expenses", expenses::store);
+            route
+                .put("/{household}/expenses/{expense}", expenses::update)
+                .scope_bindings();
+            route
+                .delete("/{household}/expenses/{expense}", expenses::destroy)
+                .scope_bindings();
         });
     });
 

@@ -1,13 +1,13 @@
 use laravel::auth::Authenticated;
 use laravel::db;
 use laravel::inertia::{self, Page, props};
-use laravel::model::{create, joined};
+use laravel::model::{create, joined, update};
 use laravel::prelude::*;
 use laravel::time::civil;
 use laravel::validation::{Field, RuleError, ValidationRule};
 use serde::Serialize;
 
-use crate::models::{Category, Expense, ExpenseKind, ExpensePart, Household, User};
+use crate::models::{Category, Expense, ExpenseKind, ExpensePart, ExpensePolicy, Household, User};
 use crate::money::{parse_chf, split_equally};
 
 /// A member as the expense form needs it: for "paid by" and "who shares".
@@ -56,13 +56,21 @@ pub struct ExpenseInput {
 }
 
 /// The household's expenses, newest first. Membership is checked by `ensure_member`.
-pub async fn index(household: Household) -> laravel::Result<Page> {
+pub async fn index(Authenticated(user): Authenticated<User>, household: Household) -> laravel::Result<Page> {
     let expenses = Expense::query()
         .filter(Expense::household_id.eq(household.id))
+        .with(Expense::participants)
         .latest(Expense::spent_on)
         .latest(Expense::id)
         .get()
         .await?;
+
+    // Which entries the current user may change (see `Expense::editable_by`).
+    let editable: Vec<i64> = expenses
+        .iter()
+        .filter(|expense| expense.editable_by(&user))
+        .map(|expense| expense.id)
+        .collect();
 
     let members: Vec<Member> = household
         .users()
@@ -79,6 +87,7 @@ pub async fn index(household: Household) -> laravel::Result<Page> {
         "Expenses/Index",
         props! {
             expenses,
+            editable,
             members,
             categories => Category::ALL.iter().map(|category| category.key()).collect::<Vec<_>>(),
         },
@@ -91,20 +100,7 @@ pub async fn store(
     Valid(input): Valid<ExpenseInput>,
 ) -> laravel::Result<Redirect> {
     let members = household.users().get().await?;
-
-    // The form only offers members; anything else is a tampered request.
-    let is_member = |id: i64| members.iter().any(|member| member.id == id);
-    if !is_member(input.paid_by) || !input.participants.iter().all(|&id| is_member(id)) {
-        laravel::abort!(422);
-    }
-
-    // Both checked by the validation above, so neither fails anymore.
-    let Ok(amount) = parse_chf(&input.amount) else {
-        laravel::abort!(422);
-    };
-    let Ok(parts) = split_equally(amount, &input.participants, input.paid_by) else {
-        laravel::abort!(422);
-    };
+    let (amount, parts) = amount_and_parts(&input, &members)?;
 
     // The expense and its parts are saved together or not at all.
     db::transaction(async |_| {
@@ -120,20 +116,89 @@ pub async fn store(
         })
         .await?;
 
-        for (user_id, part) in &parts {
-            let participant = members
-                .iter()
-                .find(|member| member.id == *user_id)
-                .expect("checked above");
-            expense
-                .participants()
-                .attach((participant, joined!(ExpensePart { amount: *part })))
-                .await?;
-        }
-
-        Ok(())
+        save_parts(&expense, &members, &parts).await
     })
     .await?;
 
     Ok(redirect!(index, &household))
+}
+
+/// `{expense}` must belong to `{household}` (scope_bindings on the route).
+pub async fn update(
+    Authenticated(user): Authenticated<User>,
+    household: Household,
+    mut expense: Expense,
+    Valid(input): Valid<ExpenseInput>,
+) -> laravel::Result<Redirect> {
+    user.authorize(ExpensePolicy::update, &expense).await?;
+
+    let members = household.users().get().await?;
+    let (amount, parts) = amount_and_parts(&input, &members)?;
+
+    db::transaction(async |_| {
+        update!(expense {
+            title: &input.title,
+            amount,
+            spent_on: input.spent_on,
+            category: Some(input.category),
+            paid_by: input.paid_by,
+        })
+        .await?;
+
+        save_parts(&expense, &members, &parts).await
+    })
+    .await?;
+
+    Ok(redirect!(index, &household))
+}
+
+pub async fn destroy(
+    Authenticated(user): Authenticated<User>,
+    household: Household,
+    expense: Expense,
+) -> laravel::Result<Redirect> {
+    user.authorize(ExpensePolicy::delete, &expense).await?;
+
+    // The parts go with it (ON DELETE CASCADE).
+    expense.delete().await?;
+
+    Ok(redirect!(index, &household))
+}
+
+/// The amount in Rappen and each participant's part, after checking that payer
+/// and participants are members. The form only offers members, so anything
+/// else is a tampered request and gets a plain 422.
+fn amount_and_parts(input: &ExpenseInput, members: &[User]) -> laravel::Result<(i64, Vec<(i64, i64)>)> {
+    let is_member = |id: i64| members.iter().any(|member| member.id == id);
+    if !is_member(input.paid_by) || !input.participants.iter().all(|&id| is_member(id)) {
+        laravel::abort!(422);
+    }
+
+    // Both checked by the validation, so neither fails anymore.
+    let Ok(amount) = parse_chf(&input.amount) else {
+        laravel::abort!(422);
+    };
+    let Ok(parts) = split_equally(amount, &input.participants, input.paid_by) else {
+        laravel::abort!(422);
+    };
+
+    Ok((amount, parts))
+}
+
+/// Replaces the expense's parts: participants not in `parts` are removed.
+async fn save_parts(expense: &Expense, members: &[User], parts: &[(i64, i64)]) -> laravel::Result<()> {
+    let rows: Vec<_> = parts
+        .iter()
+        .map(|(user_id, amount)| {
+            let participant = members
+                .iter()
+                .find(|member| member.id == *user_id)
+                .expect("checked by amount_and_parts");
+            (participant, joined!(ExpensePart { amount: *amount }))
+        })
+        .collect();
+
+    expense.participants().sync(rows).await?;
+
+    Ok(())
 }

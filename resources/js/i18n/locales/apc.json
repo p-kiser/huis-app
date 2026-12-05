@@ -69,6 +69,7 @@
     "expenses": {
         "title": "المصاريف",
         "new": "مصروف جديد",
+        "edit": "عدّل المصروف",
         "empty": "لسّا ما في مصاريف.",
         "what": "لشو؟",
         "amount": "المبلغ (CHF)",
@@ -76,7 +77,9 @@
         "category": "الفئة",
         "paidBy": "دفع",
         "sharedBy": "مين بيشارك",
-        "paidByOn": "{{name}} · {{date}}"
+        "paidByOn": "{{name}} · {{date}}",
+        "onlyFor": "لـ {{names}}",
+        "confirmDelete": "أكيد بدك تمحي هالمصروف؟"
     },
     "categoryGroups": {
         "utilities": "الخدمات",
@@ -194,7 +197,8 @@
             "date": "اختار تاريخ صحيح.",
             "category": "هالفئة مش موجودة.",
             "paidBy": "اختار مين دفع.",
-            "participants": "لازم شخص واحد عالأقل يشارك."
+            "participants": "لازم شخص واحد عالأقل يشارك.",
+            "notYours": "بس يلّي سجّل هالمصروف أو يلّي دفع فيه فيه يغيّره."
         }
     }
 }

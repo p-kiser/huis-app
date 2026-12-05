@@ -69,6 +69,7 @@
     "expenses": {
         "title": "Expenses",
         "new": "New expense",
+        "edit": "Edit expense",
         "empty": "No expenses yet.",
         "what": "What for?",
         "amount": "Amount (CHF)",
@@ -76,7 +77,9 @@
         "category": "Category",
         "paidBy": "Paid by",
         "sharedBy": "Shared by",
-        "paidByOn": "{{name}} · {{date}}"
+        "paidByOn": "{{name}} · {{date}}",
+        "onlyFor": "for {{names}}",
+        "confirmDelete": "Really delete this expense?"
     },
     "categoryGroups": {
         "utilities": "Utilities",
@@ -194,7 +197,8 @@
             "date": "Please pick a valid date.",
             "category": "This category doesn't exist.",
             "paidBy": "Please choose who paid.",
-            "participants": "At least one person has to share the expense."
+            "participants": "At least one person has to share the expense.",
+            "notYours": "Only the person who recorded this entry and the person who paid can change it."
         }
     }
 }

@@ -1,3 +1,4 @@
+use laravel::auth::{Access, policy};
 use laravel::model::{BelongsTo, BelongsToMany, Faker, IntoCreate, create, factory, join_row, model};
 use laravel::prelude::*;
 use laravel::time::{Timestamp, civil};
@@ -144,11 +145,41 @@ pub struct Expense {
     pub participants: BelongsToMany<User, ExpensePart>,
 }
 
+impl Expense {
+    /// Who may change or delete this entry: whoever recorded it, and whoever paid.
+    /// The one place for this rule: used by `ExpensePolicy` and for the UI.
+    pub fn editable_by(&self, user: &User) -> bool {
+        self.created_by == user.id || self.paid_by == user.id
+    }
+}
+
 /// A participant's part of an expense (the `expense_parts` join table).
 #[join_row(table = "expense_parts")]
 pub struct ExpensePart {
     /// In Rappen.
     pub amount: i64,
+}
+
+pub struct ExpensePolicy;
+
+#[policy]
+impl ExpensePolicy {
+    /// Creator or payer (see `Expense::editable_by`); everyone else gets a 403.
+    pub fn update(user: &User, expense: &Expense) -> Access {
+        if expense.editable_by(user) {
+            Access::allow()
+        } else {
+            Access::deny("errors.expense.notYours")
+        }
+    }
+
+    pub fn delete(user: &User, expense: &Expense) -> Access {
+        if expense.editable_by(user) {
+            Access::allow()
+        } else {
+            Access::deny("errors.expense.notYours")
+        }
+    }
 }
 
 #[factory(Expense)]
