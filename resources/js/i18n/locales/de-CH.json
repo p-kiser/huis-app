@@ -6,7 +6,8 @@
     },
     "features": {
         "lists": "Postiliste",
-        "notes": "Notizen"
+        "notes": "Notizen",
+        "expenses": "Ausgaben"
     },
     "user": {
         "menu": "Benutzer: {{name}}",
@@ -65,6 +66,90 @@
             "gray": "Grau"
         }
     },
+    "expenses": {
+        "title": "Ausgaben",
+        "new": "Neue Ausgabe",
+        "empty": "Noch keine Ausgaben.",
+        "what": "Wofür?",
+        "amount": "Betrag (CHF)",
+        "date": "Datum",
+        "category": "Kategorie",
+        "paidBy": "Bezahlt von",
+        "sharedBy": "Wer zahlt mit",
+        "paidByOn": "{{name}} · {{date}}"
+    },
+    "categoryGroups": {
+        "utilities": "Nebenkosten",
+        "home": "Wohnen",
+        "transport": "Transport",
+        "holidays": "Ferien",
+        "food": "Essen & Trinken",
+        "leisure": "Freizeit",
+        "health": "Gesundheit",
+        "finance": "Finanzen",
+        "general": "Allgemein"
+    },
+    "categories": {
+        "utilities": {
+            "water": "Wasser",
+            "electricity": "Strom",
+            "heating": "Heizung",
+            "internet": "Internet & Telefon",
+            "cleaning": "Reinigung",
+            "serafe": "Serafe",
+            "waste": "Abfall & Gebühren",
+            "subscriptions": "Abos",
+            "other": "Andere"
+        },
+        "home": {
+            "rent": "Miete",
+            "mortgage_interest": "Hypothekarzins",
+            "maintenance": "Unterhalt",
+            "supplies": "Haushaltsartikel",
+            "furniture": "Möbel & Einrichtung",
+            "contents_insurance": "Hausratversicherung",
+            "other": "Andere"
+        },
+        "transport": {
+            "car": "Auto",
+            "fuel": "Benzin",
+            "parking": "Parkieren",
+            "public": "ÖV",
+            "other": "Andere"
+        },
+        "holidays": {
+            "hotel": "Hotel",
+            "flights": "Flug",
+            "activities": "Aktivitäten",
+            "other": "Andere"
+        },
+        "food": {
+            "groceries": "Einkauf",
+            "restaurants": "Auswärts essen",
+            "drinks": "Drinks",
+            "other": "Andere"
+        },
+        "leisure": {
+            "going_out": "Ausgang & Kultur",
+            "sport": "Sport",
+            "hobbies": "Hobbys",
+            "other": "Andere"
+        },
+        "health": {
+            "pharmacy": "Apotheke",
+            "doctor": "Arzt",
+            "other": "Andere"
+        },
+        "finance": {
+            "taxes": "Steuern",
+            "insurance": "Versicherungen",
+            "other": "Andere"
+        },
+        "general": {
+            "gifts": "Geschenke",
+            "other": "Sonstiges"
+        }
+    },
     "actions": {
         "save": "Speichern",
         "cancel": "Abbrechen",
@@ -101,6 +186,15 @@
             "429": "Zu viele Versuche. Bitte kurz warten.",
             "500": "Da ist etwas schiefgelaufen.",
             "503": "Gerade nicht erreichbar. Bitte später nochmals versuchen."
+        },
+        "expense": {
+            "titleRequired": "Wofür war die Ausgabe?",
+            "titleTooLong": "Höchstens 200 Zeichen.",
+            "amount": "Bitte einen Betrag wie 12.50 eingeben (bis CHF 1'000'000).",
+            "date": "Bitte ein gültiges Datum wählen.",
+            "category": "Diese Kategorie gibt es nicht.",
+            "paidBy": "Bitte auswählen, wer bezahlt hat.",
+            "participants": "Mindestens eine Person muss mitzahlen."
         }
     }
 }

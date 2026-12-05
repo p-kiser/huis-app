@@ -6,7 +6,8 @@
     },
     "features": {
         "lists": "Shopping list",
-        "notes": "Notes"
+        "notes": "Notes",
+        "expenses": "Expenses"
     },
     "user": {
         "menu": "User: {{name}}",
@@ -65,6 +66,90 @@
             "gray": "Gray"
         }
     },
+    "expenses": {
+        "title": "Expenses",
+        "new": "New expense",
+        "empty": "No expenses yet.",
+        "what": "What for?",
+        "amount": "Amount (CHF)",
+        "date": "Date",
+        "category": "Category",
+        "paidBy": "Paid by",
+        "sharedBy": "Shared by",
+        "paidByOn": "{{name}} · {{date}}"
+    },
+    "categoryGroups": {
+        "utilities": "Utilities",
+        "home": "Home",
+        "transport": "Transport",
+        "holidays": "Holidays",
+        "food": "Food & Drinks",
+        "leisure": "Leisure",
+        "health": "Health",
+        "finance": "Finance",
+        "general": "General"
+    },
+    "categories": {
+        "utilities": {
+            "water": "Water",
+            "electricity": "Electricity",
+            "heating": "Heating",
+            "internet": "Internet & phone",
+            "cleaning": "Cleaning",
+            "serafe": "Serafe",
+            "waste": "Waste & fees",
+            "subscriptions": "Subscriptions",
+            "other": "Other"
+        },
+        "home": {
+            "rent": "Rent",
+            "mortgage_interest": "Mortgage interest",
+            "maintenance": "Maintenance",
+            "supplies": "Supplies",
+            "furniture": "Furniture",
+            "contents_insurance": "Contents insurance",
+            "other": "Other"
+        },
+        "transport": {
+            "car": "Car",
+            "fuel": "Fuel",
+            "parking": "Parking",
+            "public": "Public transport",
+            "other": "Other"
+        },
+        "holidays": {
+            "hotel": "Hotel",
+            "flights": "Flights",
+            "activities": "Activities",
+            "other": "Other"
+        },
+        "food": {
+            "groceries": "Groceries",
+            "restaurants": "Eating out",
+            "drinks": "Drinks",
+            "other": "Other"
+        },
+        "leisure": {
+            "going_out": "Going out & culture",
+            "sport": "Sport",
+            "hobbies": "Hobbies",
+            "other": "Other"
+        },
+        "health": {
+            "pharmacy": "Pharmacy",
+            "doctor": "Doctor",
+            "other": "Other"
+        },
+        "finance": {
+            "taxes": "Taxes",
+            "insurance": "Insurance",
+            "other": "Other"
+        },
+        "general": {
+            "gifts": "Gifts",
+            "other": "Other"
+        }
+    },
     "actions": {
         "save": "Save",
         "cancel": "Cancel",
@@ -101,6 +186,15 @@
             "429": "Too many attempts. Please wait a moment.",
             "500": "Something went wrong.",
             "503": "Not available right now. Please try again later."
+        },
+        "expense": {
+            "titleRequired": "What was the expense for?",
+            "titleTooLong": "At most 200 characters.",
+            "amount": "Please enter an amount like 12.50 (up to CHF 1,000,000).",
+            "date": "Please pick a valid date.",
+            "category": "This category doesn't exist.",
+            "paidBy": "Please choose who paid.",
+            "participants": "At least one person has to share the expense."
         }
     }
 }

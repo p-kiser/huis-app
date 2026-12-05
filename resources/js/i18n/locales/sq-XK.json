@@ -6,7 +6,8 @@
     },
     "features": {
         "lists": "Lista e blerjeve",
-        "notes": "Shënimet"
+        "notes": "Shënimet",
+        "expenses": "Shpenzimet"
     },
     "user": {
         "menu": "Përdoruesi: {{name}}",
@@ -65,6 +66,90 @@
             "gray": "Gri"
         }
     },
+    "expenses": {
+        "title": "Shpenzimet",
+        "new": "Shpenzim i ri",
+        "empty": "Ende nuk ka shpenzime.",
+        "what": "Për çka?",
+        "amount": "Shuma (CHF)",
+        "date": "Data",
+        "category": "Kategoria",
+        "paidBy": "Paguar nga",
+        "sharedBy": "Kush merr pjesë",
+        "paidByOn": "{{name}} · {{date}}"
+    },
+    "categoryGroups": {
+        "utilities": "Shërbimet",
+        "home": "Banimi",
+        "transport": "Transporti",
+        "holidays": "Pushimet",
+        "food": "Ushqim & pije",
+        "leisure": "Koha e lirë",
+        "health": "Shëndeti",
+        "finance": "Financat",
+        "general": "Të përgjithshme"
+    },
+    "categories": {
+        "utilities": {
+            "water": "Uji",
+            "electricity": "Rryma",
+            "heating": "Ngrohja",
+            "internet": "Interneti & telefoni",
+            "cleaning": "Pastrimi",
+            "serafe": "Serafe",
+            "waste": "Mbeturinat & tarifat",
+            "subscriptions": "Abonimet",
+            "other": "Të tjera"
+        },
+        "home": {
+            "rent": "Qiraja",
+            "mortgage_interest": "Interesi i hipotekës",
+            "maintenance": "Mirëmbajtja",
+            "supplies": "Artikuj shtëpie",
+            "furniture": "Mobilje",
+            "contents_insurance": "Sigurimi i shtëpisë",
+            "other": "Të tjera"
+        },
+        "transport": {
+            "car": "Vetura",
+            "fuel": "Karburanti",
+            "parking": "Parkimi",
+            "public": "Transporti publik",
+            "other": "Të tjera"
+        },
+        "holidays": {
+            "hotel": "Hoteli",
+            "flights": "Fluturimet",
+            "activities": "Aktivitetet",
+            "other": "Të tjera"
+        },
+        "food": {
+            "groceries": "Pazari",
+            "restaurants": "Ngrënie jashtë",
+            "drinks": "Pije",
+            "other": "Të tjera"
+        },
+        "leisure": {
+            "going_out": "Dalje & kulturë",
+            "sport": "Sporti",
+            "hobbies": "Hobi",
+            "other": "Të tjera"
+        },
+        "health": {
+            "pharmacy": "Farmacia",
+            "doctor": "Mjeku",
+            "other": "Të tjera"
+        },
+        "finance": {
+            "taxes": "Tatimet",
+            "insurance": "Sigurimet",
+            "other": "Të tjera"
+        },
+        "general": {
+            "gifts": "Dhurata",
+            "other": "Të tjera"
+        }
+    },
     "actions": {
         "save": "Ruaj",
         "cancel": "Anulo",
@@ -101,6 +186,15 @@
             "429": "Shumë përpjekje. Ju lutem prisni pak.",
             "500": "Diçka shkoi keq.",
             "503": "Tani për tani nuk është e arritshme. Provoni më vonë."
+        },
+        "expense": {
+            "titleRequired": "Për çka ishte shpenzimi?",
+            "titleTooLong": "Më së shumti 200 shenja.",
+            "amount": "Shkruaj një shumë si 12.50 (deri në CHF 1'000'000).",
+            "date": "Zgjidh një datë të vlefshme.",
+            "category": "Kjo kategori nuk ekziston.",
+            "paidBy": "Zgjidh kush ka paguar.",
+            "participants": "Së paku një person duhet të marrë pjesë."
         }
     }
 }

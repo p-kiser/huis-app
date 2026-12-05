@@ -6,7 +6,8 @@
     },
     "features": {
         "lists": "ليستة الأغراض",
-        "notes": "الملاحظات"
+        "notes": "الملاحظات",
+        "expenses": "المصاريف"
     },
     "user": {
         "menu": "المستخدم: {{name}}",
@@ -65,6 +66,90 @@
             "gray": "رمادي"
         }
     },
+    "expenses": {
+        "title": "المصاريف",
+        "new": "مصروف جديد",
+        "empty": "لسّا ما في مصاريف.",
+        "what": "لشو؟",
+        "amount": "المبلغ (CHF)",
+        "date": "التاريخ",
+        "category": "الفئة",
+        "paidBy": "دفع",
+        "sharedBy": "مين بيشارك",
+        "paidByOn": "{{name}} · {{date}}"
+    },
+    "categoryGroups": {
+        "utilities": "الخدمات",
+        "home": "البيت",
+        "transport": "المواصلات",
+        "holidays": "العطلة",
+        "food": "أكل وشرب",
+        "leisure": "وقت الفراغ",
+        "health": "الصحة",
+        "finance": "المالية",
+        "general": "عام"
+    },
+    "categories": {
+        "utilities": {
+            "water": "مي",
+            "electricity": "كهربا",
+            "heating": "تدفئة",
+            "internet": "إنترنت وتلفون",
+            "cleaning": "تنضيف",
+            "serafe": "Serafe",
+            "waste": "زبالة ورسوم",
+            "subscriptions": "اشتراكات",
+            "other": "غير"
+        },
+        "home": {
+            "rent": "آجار",
+            "mortgage_interest": "فايدة الرهن",
+            "maintenance": "صيانة",
+            "supplies": "أغراض البيت",
+            "furniture": "عفش",
+            "contents_insurance": "تأمين البيت",
+            "other": "غير"
+        },
+        "transport": {
+            "car": "سيارة",
+            "fuel": "بنزين",
+            "parking": "باركينغ",
+            "public": "مواصلات عامة",
+            "other": "غير"
+        },
+        "holidays": {
+            "hotel": "أوتيل",
+            "flights": "طيران",
+            "activities": "نشاطات",
+            "other": "غير"
+        },
+        "food": {
+            "groceries": "مشتريات",
+            "restaurants": "أكل برّا",
+            "drinks": "مشروبات",
+            "other": "غير"
+        },
+        "leisure": {
+            "going_out": "طلعات وثقافة",
+            "sport": "رياضة",
+            "hobbies": "هوايات",
+            "other": "غير"
+        },
+        "health": {
+            "pharmacy": "صيدلية",
+            "doctor": "دكتور",
+            "other": "غير"
+        },
+        "finance": {
+            "taxes": "ضرايب",
+            "insurance": "تأمينات",
+            "other": "غير"
+        },
+        "general": {
+            "gifts": "هدايا",
+            "other": "شي تاني"
+        }
+    },
     "actions": {
         "save": "احفظ",
         "cancel": "إلغاء",
@@ -101,6 +186,15 @@
             "429": "محاولات كتير. استنى شوي.",
             "500": "صار في غلط.",
             "503": "مش متاح هلّق. جرّب بعدين."
+        },
+        "expense": {
+            "titleRequired": "لشو كان المصروف؟",
+            "titleTooLong": "بالكتير ٢٠٠ حرف.",
+            "amount": "اكتب مبلغ متل 12.50 (لحد CHF 1'000'000).",
+            "date": "اختار تاريخ صحيح.",
+            "category": "هالفئة مش موجودة.",
+            "paidBy": "اختار مين دفع.",
+            "participants": "لازم شخص واحد عالأقل يشارك."
         }
     }
 }

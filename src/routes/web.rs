@@ -1,7 +1,7 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::{households, items, lists, notes, sessions};
+use crate::http::handlers::{expenses, households, items, lists, notes, sessions};
 use crate::http::middleware::ensure_member;
 
 pub fn routes(route: &mut Router) {
@@ -34,6 +34,9 @@ pub fn routes(route: &mut Router) {
             route
                 .delete("/{household}/notes/{note}", notes::destroy)
                 .scope_bindings();
+
+            route.get("/{household}/expenses", expenses::index);
+            route.post("/{household}/expenses", expenses::store);
         });
     });
 

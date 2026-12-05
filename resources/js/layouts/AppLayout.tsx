@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Check, ChevronDown, LogOut, NotebookPen, ShoppingCart, WifiOff } from 'lucide-react';
+import { Check, ChevronDown, LogOut, NotebookPen, ShoppingCart, Wallet, WifiOff } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,7 +12,7 @@ import type { HouseholdLink, SharedProps } from '../types';
 
 interface Feature {
     /** Route segment after the household, e.g. `lists` in /love-castle/lists. */
-    path: 'lists' | 'notes';
+    path: 'lists' | 'notes' | 'expenses';
     icon: LucideIcon;
     /** Background of the active tab, the feature's pastel (written out for Tailwind). */
     activeClass: string;
@@ -22,6 +22,7 @@ interface Feature {
 const features: Feature[] = [
     { path: 'lists', icon: ShoppingCart, activeClass: 'bg-feature-lists' },
     { path: 'notes', icon: NotebookPen, activeClass: 'bg-feature-notes' },
+    { path: 'expenses', icon: Wallet, activeClass: 'bg-feature-expenses' },
 ];
 
 export default function AppLayout({ children }: { children: ReactNode }) {
