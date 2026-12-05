@@ -50,6 +50,8 @@ pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
 
 pub async fn destroy(auth: Auth<User>) -> laravel::Result<Redirect> {
     auth.logout().await?;
+    // Rotates the history encryption key: older history entries become unreadable.
+    inertia::clear_history()?;
 
     Ok(redirect!(create))
 }
