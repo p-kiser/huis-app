@@ -115,7 +115,8 @@
             "hintEdit": "Änderungen gelten für künftige Ausgaben; bereits erfasste bleiben, wie sie sind.",
             "confirmDelete": "Wirklich löschen? Bereits erfasste Ausgaben bleiben.",
             "generated": "Wiederkehrend"
-        }
+        },
+        "otherIn": "{{group}} · {{name}}"
     },
     "categoryGroups": {
         "utilities": "Nebenkosten",

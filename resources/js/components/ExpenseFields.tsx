@@ -34,11 +34,13 @@ export function ExpenseFields({
     const SelectedIcon = categoryIcon(selected);
 
     // Dynamic keys from the server can't be checked at compile time, hence the casts.
+    const groupName = (group: string): string => t(`categoryGroups.${group}` as never);
+    const categoryName = (key: string): string => t(`categories.${key}` as never);
     // A group's "Andere" alone doesn't say which one, so it gets the group's name.
     const label = (key: string) =>
         isOther(key)
-            ? `${t(`categoryGroups.${categoryGroup(key)}` as never)} · ${t(`categories.${key}` as never)}`
-            : t(`categories.${key}` as never);
+            ? t('expenses.otherIn', { group: groupName(categoryGroup(key)), name: categoryName(key) })
+            : categoryName(key);
 
     return (
         <>
@@ -55,7 +57,7 @@ export function ExpenseFields({
                         className={`${fieldClass} min-w-0 flex-1`}
                     >
                         {groupCategories(categories).map(([group, keys]) => (
-                            <optgroup key={group} label={t(`categoryGroups.${group}` as never)}>
+                            <optgroup key={group} label={groupName(group)}>
                                 {keys.map((key) => (
                                     <option key={key} value={key}>
                                         {label(key)}

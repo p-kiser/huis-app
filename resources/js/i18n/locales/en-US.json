@@ -115,7 +115,8 @@
             "hintEdit": "Changes apply to future expenses; the ones already recorded stay as they are.",
             "confirmDelete": "Really delete? Expenses already recorded stay.",
             "generated": "Recurring"
-        }
+        },
+        "otherIn": "{{group}} · {{name}}"
     },
     "categoryGroups": {
         "utilities": "Utilities",

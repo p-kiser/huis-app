@@ -115,7 +115,8 @@
             "hintEdit": "Ndryshimet vlejnë për shpenzimet e ardhshme; ato të regjistruara mbeten siç janë.",
             "confirmDelete": "Ta fshij vërtet? Shpenzimet e regjistruara mbeten.",
             "generated": "E përsëritur"
-        }
+        },
+        "otherIn": "{{group}} · {{name}}"
     },
     "categoryGroups": {
         "utilities": "Shërbimet",
