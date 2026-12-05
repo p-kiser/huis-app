@@ -1,4 +1,6 @@
 import '../css/app.css';
+// Sets up translations and <html lang> before the first page renders.
+import './i18n';
 import { createInertiaApp, router } from '@inertiajs/react';
 
 void createInertiaApp({

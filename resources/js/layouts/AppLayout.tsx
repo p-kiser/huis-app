@@ -2,15 +2,16 @@ import { Link, usePage } from '@inertiajs/react';
 import { Check, ChevronDown, LogOut, NotebookPen, ShoppingCart, WifiOff } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 
+import { languages, useLanguage } from '../i18n';
 import { clearPageCaches, useOnline } from '../lib/offline';
 import { themes, useTheme } from '../lib/theme';
 import type { HouseholdLink, SharedProps } from '../types';
 
 interface Feature {
     /** Route segment after the household, e.g. `lists` in /love-castle/lists. */
-    path: string;
-    label: string;
+    path: 'lists' | 'notes';
     icon: LucideIcon;
     /** Background of the active tab, the feature's pastel (written out for Tailwind). */
     activeClass: string;
@@ -18,8 +19,8 @@ interface Feature {
 
 /** One tab per feature; new features (notes, recipes, ...) are added here. */
 const features: Feature[] = [
-    { path: 'lists', label: 'Postiliste', icon: ShoppingCart, activeClass: 'bg-feature-lists' },
-    { path: 'notes', label: 'Notizen', icon: NotebookPen, activeClass: 'bg-feature-notes' },
+    { path: 'lists', icon: ShoppingCart, activeClass: 'bg-feature-lists' },
+    { path: 'notes', icon: NotebookPen, activeClass: 'bg-feature-notes' },
 ];
 
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -27,6 +28,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     const { user, households, household } = page.props;
     const currentUrl = page.url;
     const online = useOnline();
+    const { t } = useTranslation();
 
     return (
         <div className="mx-auto flex min-h-screen max-w-md flex-col text-fg">
@@ -34,7 +36,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                 {household ? (
                     <HouseholdSwitcher current={household} households={households} />
                 ) : (
-                    <span className="font-fancy font-semibold">huis</span>
+                    <span className="font-fancy font-semibold">{t('app.name')}</span>
                 )}
                 {user && <UserMenu name={user.name} email={user.email} online={online} />}
             </header>
@@ -45,7 +47,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                     className="m-4 mb-0 flex items-center gap-2 rounded bg-warn-surface px-3 py-2 text-sm text-warn-fg"
                 >
                     <WifiOff className="size-4 shrink-0" aria-hidden />
-                    Offline: evtl. nicht aktuell, Änderungen sind erst wieder online möglich.
+                    {t('app.offline')}
                 </p>
             )}
 
@@ -54,7 +56,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
             {household && (
                 <nav
-                    aria-label="Bereiche"
+                    aria-label={t('app.sections')}
                     className="fixed inset-x-0 bottom-0 border-t border-border bg-surface-solid pb-[env(safe-area-inset-bottom)]"
                 >
                     <ul className="mx-auto flex max-w-md justify-around">
@@ -67,8 +69,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                                 <li key={feature.path}>
                                     <Link
                                         href={href}
-                                        aria-label={feature.label}
-                                        title={feature.label}
+                                        aria-label={t(`features.${feature.path}`)}
+                                        title={t(`features.${feature.path}`)}
                                         aria-current={active ? 'page' : undefined}
                                         className="flex p-2"
                                     >
@@ -133,12 +135,14 @@ function UserMenu({ name, email, online }: { name: string; email: string; online
         .map((part) => part[0]?.toUpperCase())
         .join('');
     const [theme, setTheme] = useTheme();
+    const [language, setLanguage] = useLanguage();
+    const { t } = useTranslation();
 
     return (
         <details className="relative">
             <summary
                 className="flex size-9 cursor-pointer list-none items-center justify-center rounded-full bg-accent text-sm font-medium text-accent-fg"
-                aria-label={`Benutzer: ${name}`}
+                aria-label={t('user.menu', { name })}
                 title={name}
             >
                 {initials}
@@ -148,18 +152,35 @@ function UserMenu({ name, email, online }: { name: string; email: string; online
                     <p className="font-medium">{name}</p>
                     <p className="text-sm text-muted">{email}</p>
                 </div>
-                <div className="border-b border-border py-1" role="group" aria-label="Design">
-                    <p className="px-4 py-1 text-xs text-muted">Design</p>
+                <div className="border-b border-border py-1" role="group" aria-label={t('user.design')}>
+                    <p className="px-4 py-1 text-xs text-muted">{t('user.design')}</p>
                     {themes.map((option) => (
                         <button
-                            key={option.id}
+                            key={option}
                             type="button"
-                            onClick={() => setTheme(option.id)}
-                            aria-pressed={theme === option.id}
+                            onClick={() => setTheme(option)}
+                            aria-pressed={theme === option}
+                            className="flex w-full items-center justify-between px-4 py-2 text-left hover:bg-surface-muted"
+                        >
+                            {t(`themes.${option}`)}
+                            {theme === option && <Check className="size-4" aria-hidden />}
+                        </button>
+                    ))}
+                </div>
+                <div className="border-b border-border py-1" role="group" aria-label={t('user.language')}>
+                    <p className="px-4 py-1 text-xs text-muted">{t('user.language')}</p>
+                    {languages.map((option) => (
+                        <button
+                            key={option.code}
+                            type="button"
+                            onClick={() => setLanguage(option.code)}
+                            aria-pressed={language === option.code}
+                            // Each language's name in its own language, so you find yours in any UI language.
+                            lang={option.code}
                             className="flex w-full items-center justify-between px-4 py-2 text-left hover:bg-surface-muted"
                         >
                             {option.label}
-                            {theme === option.id && <Check className="size-4" aria-hidden />}
+                            {language === option.code && <Check className="size-4" aria-hidden />}
                         </button>
                     ))}
                 </div>
@@ -172,7 +193,7 @@ function UserMenu({ name, email, online }: { name: string; email: string; online
                     className="flex w-full items-center gap-2 px-4 py-2 text-left hover:bg-surface-muted disabled:opacity-40"
                 >
                     <LogOut className="size-4" aria-hidden />
-                    Abmelden
+                    {t('user.logout')}
                 </Link>
             </div>
         </details>

@@ -1,7 +1,9 @@
 import { Form, Link, usePage } from '@inertiajs/react';
 import { Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 
+import { intlLocale } from '../../i18n';
 import AppLayout from '../../layouts/AppLayout';
 import { useOnline } from '../../lib/offline';
 import { relativeTime, useNow } from '../../lib/time';
@@ -21,10 +23,10 @@ interface Props {
     list: List;
 }
 
-function tabsFor(household: HouseholdLink): { list: List; label: string; href: string }[] {
+function tabsFor(household: HouseholdLink): { list: List; href: string }[] {
     return [
-        { list: 'household', label: 'Huis', href: `/${household.slug}/lists` },
-        { list: 'personal', label: 'Persönlich', href: `/${household.slug}/lists/me` },
+        { list: 'household', href: `/${household.slug}/lists` },
+        { list: 'personal', href: `/${household.slug}/lists/me` },
     ];
 }
 
@@ -33,14 +35,16 @@ export default function Index({ items, list }: Props) {
     const household = usePage<SharedProps>().props.household as HouseholdLink;
     const now = useNow();
     const online = useOnline();
+    const { t, i18n } = useTranslation();
+    const locale = intlLocale(i18n.language);
     const tabs = tabsFor(household);
     const current = tabs.find((tab) => tab.list === list) ?? tabs[0];
 
     return (
         <>
-            <h1 className="font-fancy text-2xl font-semibold">Postiliste</h1>
+            <h1 className="font-fancy text-2xl font-semibold">{t('lists.title')}</h1>
 
-            <nav className="flex gap-1 rounded-lg bg-surface-muted p-1" aria-label="Listen">
+            <nav className="flex gap-1 rounded-lg bg-surface-muted p-1" aria-label={t('lists.tabs')}>
                 {tabs.map((tab) => (
                     <Link
                         key={tab.list}
@@ -50,7 +54,7 @@ export default function Index({ items, list }: Props) {
                             tab.list === list ? 'bg-surface-solid text-fg shadow-sm' : 'text-muted hover:text-fg'
                         }`}
                     >
-                        {tab.label}
+                        {t(`lists.${tab.list}`)}
                     </Link>
                 ))}
             </nav>
@@ -72,22 +76,22 @@ export default function Index({ items, list }: Props) {
                                 defaultValue={1}
                                 min={1}
                                 max={99}
-                                aria-label="Menge"
+                                aria-label={t('lists.amount')}
                                 className="w-16 rounded border border-border px-2 py-2"
                             />
                             <input
                                 type="text"
                                 name="name"
-                                placeholder="Epfu?"
+                                placeholder={t('lists.placeholder')}
                                 required
                                 maxLength={100}
-                                aria-label="Artikel"
+                                aria-label={t('lists.item')}
                                 className="min-w-0 grow rounded border border-border px-3 py-2"
                             />
                             <button
                                 type="submit"
                                 disabled={processing}
-                                aria-label="Hinzufügen"
+                                aria-label={t('lists.add')}
                                 className="rounded bg-accent px-4 py-2 font-medium text-accent-fg disabled:opacity-50"
                             >
                                 +
@@ -100,7 +104,7 @@ export default function Index({ items, list }: Props) {
             </Form>
 
             {items.length === 0 ? (
-                <p className="text-muted">Die Liste ist leer.</p>
+                <p className="text-muted">{t('lists.empty')}</p>
             ) : (
                 <ul className="divide-y divide-border">
                     {items.map((item) => (
@@ -108,7 +112,9 @@ export default function Index({ items, list }: Props) {
                             <span className="w-8 text-right text-muted tabular-nums">{item.amount}×</span>
                             <div className="flex grow flex-col">
                                 <span>{item.name}</span>
-                                <span className="text-xs text-muted">{relativeTime(item.created_at, now)}</span>
+                                <span className="text-xs text-muted">
+                                    {relativeTime(item.created_at, now, locale, t('time.justNow'))}
+                                </span>
                             </div>
                             <Link
                                 href={`/${household.slug}/items/${item.id}`}
@@ -116,7 +122,7 @@ export default function Index({ items, list }: Props) {
                                 as="button"
                                 preserveScroll
                                 disabled={!online}
-                                aria-label={`${item.name} gekauft`}
+                                aria-label={t('lists.bought', { name: item.name })}
                                 className="rounded border border-border px-3 py-1 text-sm text-muted hover:bg-surface-muted disabled:opacity-40"
                             >
                                 <Trash2 className="size-5" aria-hidden />

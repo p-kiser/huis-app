@@ -20,6 +20,7 @@ import { Form, router, usePage } from '@inertiajs/react';
 import { Bold, Columns2, Italic, LayoutDashboard, List, ListOrdered, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import NoteBody from '../../components/NoteBody';
 import AppLayout from '../../layouts/AppLayout';
@@ -67,6 +68,7 @@ type Editing = Note | 'new' | null;
 export default function Index({ notes: serverNotes }: { notes: Note[] }) {
     const household = usePage<SharedProps>().props.household as HouseholdLink;
     const online = useOnline();
+    const { t } = useTranslation();
     const [editing, setEditing] = useState<Editing>(null);
     const [filter, setFilter] = useState<NoteColor | null>(null);
     const [layout, setLayout] = useLayout();
@@ -83,12 +85,12 @@ export default function Index({ notes: serverNotes }: { notes: Note[] }) {
     return (
         <>
             <div className="flex items-center justify-between gap-2">
-                <h1 className="font-fancy grow text-2xl font-semibold">Notizen</h1>
+                <h1 className="font-fancy grow text-2xl font-semibold">{t('notes.title')}</h1>
                 <button
                     type="button"
                     onClick={() => setLayout(layout === 'columns' ? 'mosaic' : 'columns')}
-                    aria-label={layout === 'columns' ? 'Als Mosaik anzeigen' : 'In Spalten anzeigen'}
-                    title={layout === 'columns' ? 'Als Mosaik anzeigen' : 'In Spalten anzeigen'}
+                    aria-label={layout === 'columns' ? t('notes.showMosaic') : t('notes.showColumns')}
+                    title={layout === 'columns' ? t('notes.showMosaic') : t('notes.showColumns')}
                     className="rounded-full p-2 text-muted hover:bg-surface-muted"
                 >
                     {layout === 'columns' ? (
@@ -101,8 +103,8 @@ export default function Index({ notes: serverNotes }: { notes: Note[] }) {
                     type="button"
                     onClick={() => setEditing('new')}
                     disabled={!online}
-                    aria-label="Neue Notiz"
-                    title="Neue Notiz"
+                    aria-label={t('notes.new')}
+                    title={t('notes.new')}
                     className="rounded-full bg-accent p-2 text-accent-fg disabled:opacity-40"
                 >
                     <Plus className="size-5" aria-hidden />
@@ -110,15 +112,15 @@ export default function Index({ notes: serverNotes }: { notes: Note[] }) {
             </div>
 
             {usedColors.length > 1 && (
-                <div className="flex gap-2" role="group" aria-label="Nach Farbe filtern">
+                <div className="flex gap-2" role="group" aria-label={t('notes.filter')}>
                     {usedColors.map((color) => (
                         <button
                             key={color}
                             type="button"
                             onClick={() => setFilter(filter === color ? null : color)}
                             aria-pressed={filter === color}
-                            aria-label={noteColorStyles[color].label}
-                            title={noteColorStyles[color].label}
+                            aria-label={t(`notes.colors.${color}`)}
+                            title={t(`notes.colors.${color}`)}
                             className={`size-7 rounded-full ${noteColorStyles[color].swatch} ${
                                 filter === color ? 'ring-2 ring-fg ring-offset-2' : ''
                             }`}
@@ -128,7 +130,7 @@ export default function Index({ notes: serverNotes }: { notes: Note[] }) {
             )}
 
             {visible.length === 0 ? (
-                <p className="text-muted">Noch keine Notizen.</p>
+                <p className="text-muted">{t('notes.empty')}</p>
             ) : (
                 <SortableNotes
                     notes={visible}
@@ -261,6 +263,7 @@ function mosaicSize(note: Note): string {
 
 function NoteCard({ note, onOpen, className = '' }: { note: Note; onOpen: () => void; className?: string }) {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: note.id });
+    const { t } = useTranslation();
 
     return (
         <li
@@ -276,7 +279,7 @@ function NoteCard({ note, onOpen, className = '' }: { note: Note; onOpen: () => 
                 {...listeners}
                 role="button"
                 tabIndex={0}
-                aria-label={note.title || 'Notiz'}
+                aria-label={note.title || t('notes.note')}
                 onClick={onOpen}
                 onKeyDown={(event) => {
                     // Space belongs to dnd-kit (pick up / drop); Enter opens the note.
@@ -314,6 +317,7 @@ function NoteEditor({
     const dialog = useRef<HTMLDialogElement>(null);
     const body = useRef<HTMLTextAreaElement>(null);
     const [confirmDelete, setConfirmDelete] = useState(false);
+    const { t } = useTranslation();
     const note = editing === 'new' ? null : editing;
 
     useEffect(() => {
@@ -331,7 +335,7 @@ function NoteEditor({
         <dialog
             ref={dialog}
             onClose={onClose}
-            aria-label={note ? 'Notiz bearbeiten' : 'Neue Notiz'}
+            aria-label={note ? t('notes.edit') : t('notes.new')}
             className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-lg bg-surface-solid p-0 text-fg shadow-xl backdrop:bg-black/40"
         >
             {editing && (
@@ -350,9 +354,9 @@ function NoteEditor({
                                 type="text"
                                 name="title"
                                 defaultValue={note?.title ?? ''}
-                                placeholder="Titel"
+                                placeholder={t('notes.noteTitle')}
                                 maxLength={200}
-                                aria-label="Titel"
+                                aria-label={t('notes.noteTitle')}
                                 className="rounded border border-border px-3 py-2 font-semibold"
                             />
                             <MarkdownToolbar textarea={body} />
@@ -378,18 +382,18 @@ function NoteEditor({
                                 }}
                                 name="body"
                                 defaultValue={note?.body ?? ''}
-                                placeholder="Notiz (**fett**, *kursiv*, - Liste)"
+                                placeholder={t('notes.bodyPlaceholder')}
                                 rows={8}
                                 maxLength={10000}
-                                aria-label="Notiz"
+                                aria-label={t('notes.note')}
                                 className="rounded border border-border px-3 py-2"
                             />
                             {errors.title && <p className="text-sm text-danger">{errors.title}</p>}
                             {errors.body && <p className="text-sm text-danger">{errors.body}</p>}
 
-                            <div className="flex gap-2" role="radiogroup" aria-label="Farbe">
+                            <div className="flex gap-2" role="radiogroup" aria-label={t('notes.color')}>
                                 {noteColors.map((color) => (
-                                    <label key={color} title={noteColorStyles[color].label}>
+                                    <label key={color} title={t(`notes.colors.${color}`)}>
                                         <input
                                             type="radio"
                                             name="color"
@@ -400,28 +404,28 @@ function NoteEditor({
                                         <span
                                             className={`block size-8 cursor-pointer rounded-full ${noteColorStyles[color].swatch} peer-checked:ring-2 peer-checked:ring-fg peer-checked:ring-offset-2 peer-focus-visible:outline-2`}
                                         />
-                                        <span className="sr-only">{noteColorStyles[color].label}</span>
+                                        <span className="sr-only">{t(`notes.colors.${color}`)}</span>
                                     </label>
                                 ))}
                             </div>
 
                             {confirmDelete ? (
                                 <div className="flex items-center justify-between gap-2 rounded bg-danger-surface p-3">
-                                    <span className="text-sm text-danger">Notiz wirklich löschen?</span>
+                                    <span className="text-sm text-danger">{t('notes.confirmDelete')}</span>
                                     <div className="flex gap-2">
                                         <button
                                             type="button"
                                             onClick={() => setConfirmDelete(false)}
                                             className="rounded px-3 py-1 text-sm hover:bg-danger-surface"
                                         >
-                                            Nein
+                                            {t('actions.no')}
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => router.delete(action, { onSuccess: onClose })}
                                             className="rounded bg-danger px-3 py-1 text-sm text-white"
                                         >
-                                            Löschen
+                                            {t('actions.delete')}
                                         </button>
                                     </div>
                                 </div>
@@ -433,7 +437,7 @@ function NoteEditor({
                                             onClick={() => setConfirmDelete(true)}
                                             className="rounded px-3 py-2 text-sm text-danger hover:bg-danger-surface"
                                         >
-                                            Löschen
+                                            {t('actions.delete')}
                                         </button>
                                     ) : (
                                         <span />
@@ -444,14 +448,14 @@ function NoteEditor({
                                             onClick={onClose}
                                             className="rounded px-3 py-2 text-sm hover:bg-surface-muted"
                                         >
-                                            Abbrechen
+                                            {t('actions.cancel')}
                                         </button>
                                         <button
                                             type="submit"
                                             disabled={processing}
                                             className="rounded bg-accent px-4 py-2 text-sm font-medium text-accent-fg disabled:opacity-50"
                                         >
-                                            Speichern
+                                            {t('actions.save')}
                                         </button>
                                     </div>
                                 </div>
@@ -466,19 +470,20 @@ function NoteEditor({
 
 /** Buttons that insert Markdown into the note's text. */
 function MarkdownToolbar({ textarea }: { textarea: RefObject<HTMLTextAreaElement | null> }) {
+    const { t } = useTranslation();
     const buttons = [
-        { label: 'Fett', icon: Bold, run: (el: HTMLTextAreaElement) => wrapSelection(el, '**') },
-        { label: 'Kursiv', icon: Italic, run: (el: HTMLTextAreaElement) => wrapSelection(el, '*') },
-        { label: 'Aufzählung', icon: List, run: (el: HTMLTextAreaElement) => toggleLinePrefix(el, '- ') },
+        { label: t('notes.bold'), icon: Bold, run: (el: HTMLTextAreaElement) => wrapSelection(el, '**') },
+        { label: t('notes.italic'), icon: Italic, run: (el: HTMLTextAreaElement) => wrapSelection(el, '*') },
+        { label: t('notes.bulletList'), icon: List, run: (el: HTMLTextAreaElement) => toggleLinePrefix(el, '- ') },
         {
-            label: 'Nummerierte Liste',
+            label: t('notes.numberedList'),
             icon: ListOrdered,
             run: (el: HTMLTextAreaElement) => toggleLinePrefix(el, '1. '),
         },
     ];
 
     return (
-        <div className="flex gap-1" role="toolbar" aria-label="Formatierung">
+        <div className="flex gap-1" role="toolbar" aria-label={t('notes.formatting')}>
             {buttons.map(({ label, icon: Icon, run }) => (
                 <button
                     key={label}

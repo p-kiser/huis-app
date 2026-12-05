@@ -1,0 +1,77 @@
+{
+    "app": {
+        "name": "huis",
+        "offline": "Offline: evtl. nicht aktuell, Änderungen sind erst wieder online möglich.",
+        "sections": "Bereiche"
+    },
+    "features": {
+        "lists": "Postiliste",
+        "notes": "Notizen"
+    },
+    "user": {
+        "menu": "Benutzer: {{name}}",
+        "design": "Design",
+        "language": "Sprache",
+        "logout": "Abmelden"
+    },
+    "themes": {
+        "rosa": "Rosa",
+        "hell": "Hell",
+        "dunkel": "Dunkel"
+    },
+    "auth": {
+        "title": "Anmelden",
+        "email": "E-Mail",
+        "password": "Passwort",
+        "remember": "Angemeldet bleiben",
+        "submit": "Anmelden"
+    },
+    "lists": {
+        "title": "Postiliste",
+        "tabs": "Listen",
+        "household": "Huis",
+        "personal": "Persönlich",
+        "amount": "Menge",
+        "item": "Artikel",
+        "placeholder": "Epfu?",
+        "add": "Hinzufügen",
+        "empty": "Die Liste ist leer.",
+        "bought": "{{name}} gekauft"
+    },
+    "notes": {
+        "title": "Notizen",
+        "new": "Neue Notiz",
+        "edit": "Notiz bearbeiten",
+        "note": "Notiz",
+        "noteTitle": "Titel",
+        "bodyPlaceholder": "Notiz (**fett**, *kursiv*, - Liste)",
+        "empty": "Noch keine Notizen.",
+        "filter": "Nach Farbe filtern",
+        "color": "Farbe",
+        "showMosaic": "Als Mosaik anzeigen",
+        "showColumns": "In Spalten anzeigen",
+        "confirmDelete": "Notiz wirklich löschen?",
+        "formatting": "Formatierung",
+        "bold": "Fett",
+        "italic": "Kursiv",
+        "bulletList": "Aufzählung",
+        "numberedList": "Nummerierte Liste",
+        "colors": {
+            "yellow": "Gelb",
+            "pink": "Rosa",
+            "green": "Grün",
+            "blue": "Blau",
+            "purple": "Violett",
+            "gray": "Grau"
+        }
+    },
+    "actions": {
+        "save": "Speichern",
+        "cancel": "Abbrechen",
+        "delete": "Löschen",
+        "no": "Nein"
+    },
+    "time": {
+        "justNow": "gerade eben"
+    }
+}
