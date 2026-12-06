@@ -4,11 +4,12 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { intlLocale } from '../../i18n';
-import { useServerMessage } from '../../i18n/serverMessages';
 import AppLayout from '../../layouts/AppLayout';
 import { useOnline } from '../../lib/offline';
 import { relativeTime, useNow } from '../../lib/time';
 import type { HouseholdLink, SharedProps } from '../../types';
+import { FieldError } from '../../components/FieldError';
+import { Button } from '../../components/Button';
 
 type List = 'household' | 'personal';
 
@@ -38,7 +39,6 @@ export default function Index({ items, list }: Props) {
     const online = useOnline();
     const { t, i18n } = useTranslation();
     const locale = intlLocale(i18n.language);
-    const serverMessage = useServerMessage();
     const tabs = tabsFor(household);
     const current = tabs.find((tab) => tab.list === list) ?? tabs[0];
 
@@ -92,17 +92,12 @@ export default function Index({ items, list }: Props) {
                                 aria-label={t('lists.item')}
                                 className="min-w-0 grow rounded border border-border px-3 py-2"
                             />
-                            <button
-                                type="submit"
-                                disabled={processing}
-                                aria-label={t('lists.add')}
-                                className="rounded bg-accent px-4 py-2 font-medium text-accent-fg disabled:opacity-50"
-                            >
+                            <Button type="submit" disabled={processing} aria-label={t('lists.add')}>
                                 +
-                            </button>
+                            </Button>
                         </div>
-                        {errors.amount && <p className="text-sm text-danger">{serverMessage(errors.amount)}</p>}
-                        {errors.name && <p className="text-sm text-danger">{serverMessage(errors.name)}</p>}
+                        <FieldError message={errors.amount} />
+                        <FieldError message={errors.name} />
                     </fieldset>
                 )}
             </Form>

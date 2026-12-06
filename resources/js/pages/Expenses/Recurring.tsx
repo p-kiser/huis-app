@@ -7,7 +7,6 @@ import { useTranslation } from 'react-i18next';
 import { Dialog, FormFooter, fieldClass, labelClass } from '../../components/Dialog';
 import { ExpenseFields } from '../../components/ExpenseFields';
 import { intlLocale } from '../../i18n';
-import { useServerMessage } from '../../i18n/serverMessages';
 import AppLayout from '../../layouts/AppLayout';
 import { categoryIcon } from '../../lib/categories';
 import { asDate, today } from '../../lib/expenses';
@@ -15,6 +14,8 @@ import type { Member } from '../../lib/expenses';
 import { formatChf, rappenToInput } from '../../lib/money';
 import { useOnline } from '../../lib/offline';
 import type { HouseholdLink, SharedProps } from '../../types';
+import { FieldError } from '../../components/FieldError';
+import { Button } from '../../components/Button';
 
 interface Recurring {
     id: number;
@@ -81,16 +82,14 @@ export default function RecurringIndex() {
                     </Link>
                     <h1 className="font-fancy text-xl font-semibold">{t('expenses.recurring.title')}</h1>
                 </div>
-                <button
-                    type="button"
+                <Button
                     onClick={() => setEditing('new')}
                     disabled={!online}
                     aria-label={t('expenses.recurring.new')}
                     title={t('expenses.recurring.new')}
-                    className="flex items-center rounded bg-accent px-3 py-2 text-accent-fg disabled:opacity-50"
                 >
                     <Plus className="size-4" aria-hidden />
-                </button>
+                </Button>
             </div>
 
             {recurring.length === 0 ? (
@@ -155,7 +154,6 @@ function RecurringForm({
     onClose: () => void;
 }) {
     const { t } = useTranslation();
-    const serverMessage = useServerMessage();
 
     const template = editing === 'new' ? null : editing;
     const base = `/${household.slug}/expenses/recurring`;
@@ -189,7 +187,7 @@ function RecurringForm({
                                 className={fieldClass}
                             />
                         </label>
-                        {errors.title && <p className="text-sm text-danger">{serverMessage(errors.title)}</p>}
+                        <FieldError message={errors.title} />
 
                         <div className="flex gap-3">
                             <label className={`${labelClass} flex-1`}>
@@ -217,8 +215,8 @@ function RecurringForm({
                                 </select>
                             </label>
                         </div>
-                        {errors.amount && <p className="text-sm text-danger">{serverMessage(errors.amount)}</p>}
-                        {errors.interval && <p className="text-sm text-danger">{serverMessage(errors.interval)}</p>}
+                        <FieldError message={errors.amount} />
+                        <FieldError message={errors.interval} />
 
                         <div className="flex gap-3">
                             <label className={`${labelClass} flex-1`}>
@@ -241,8 +239,8 @@ function RecurringForm({
                                 />
                             </label>
                         </div>
-                        {errors.starts_on && <p className="text-sm text-danger">{serverMessage(errors.starts_on)}</p>}
-                        {errors.ends_on && <p className="text-sm text-danger">{serverMessage(errors.ends_on)}</p>}
+                        <FieldError message={errors.starts_on} />
+                        <FieldError message={errors.ends_on} />
 
                         <ExpenseFields
                             members={members}

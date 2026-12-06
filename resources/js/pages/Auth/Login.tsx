@@ -1,11 +1,11 @@
 import { Form } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 
-import { useServerMessage } from '../../i18n/serverMessages';
+import { FieldError } from '../../components/FieldError';
+import { Button } from '../../components/Button';
 
 export default function Login() {
     const { t } = useTranslation();
-    const serverMessage = useServerMessage();
 
     return (
         <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-4 text-fg">
@@ -29,7 +29,7 @@ export default function Login() {
                                 autoComplete="username"
                                 className="rounded border border-border bg-surface-solid px-3 py-2"
                             />
-                            {errors.email && <span className="text-sm text-danger">{serverMessage(errors.email)}</span>}
+                            <FieldError message={errors.email} />
                         </label>
 
                         <label className="flex flex-col gap-1">
@@ -41,9 +41,7 @@ export default function Login() {
                                 autoComplete="current-password"
                                 className="rounded border border-border bg-surface-solid px-3 py-2"
                             />
-                            {errors.password && (
-                                <span className="text-sm text-danger">{serverMessage(errors.password)}</span>
-                            )}
+                            <FieldError message={errors.password} />
                         </label>
 
                         <label className="flex items-center gap-2">
@@ -51,13 +49,9 @@ export default function Login() {
                             <span className="text-sm">{t('auth.remember')}</span>
                         </label>
 
-                        <button
-                            type="submit"
-                            disabled={processing}
-                            className="rounded bg-accent px-4 py-2 font-medium text-accent-fg disabled:opacity-50"
-                        >
+                        <Button type="submit" disabled={processing}>
                             {t('auth.submit')}
-                        </button>
+                        </Button>
                     </>
                 )}
             </Form>

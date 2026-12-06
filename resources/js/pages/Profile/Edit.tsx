@@ -8,9 +8,10 @@ import { useServerMessage } from '../../i18n/serverMessages';
 import AppLayout from '../../layouts/AppLayout';
 import { useOnline } from '../../lib/offline';
 import type { SharedProps } from '../../types';
+import { FieldError } from '../../components/FieldError';
+import { Button } from '../../components/Button';
 
 const sectionClass = 'flex flex-col gap-3 rounded-lg bg-surface p-4';
-const buttonClass = 'self-end rounded bg-accent px-4 py-2 text-sm font-medium text-accent-fg disabled:opacity-50';
 
 export default function Edit() {
     const { user, status } = usePage<SharedProps>().props;
@@ -59,11 +60,11 @@ export default function Edit() {
                                 className={fieldClass}
                             />
                         </label>
-                        {errors.name && <p className="text-sm text-danger">{serverMessage(errors.name)}</p>}
+                        <FieldError message={errors.name} />
                         <p className="text-sm text-muted">{t('profile.email', { email: user.email })}</p>
-                        <button type="submit" disabled={processing} className={buttonClass}>
+                        <Button type="submit" disabled={processing} className="self-end">
                             {t('actions.save')}
-                        </button>
+                        </Button>
                     </fieldset>
                 )}
             </Form>
@@ -99,9 +100,7 @@ export default function Edit() {
                                 className={fieldClass}
                             />
                         </label>
-                        {errors.current_password && (
-                            <p className="text-sm text-danger">{serverMessage(errors.current_password)}</p>
-                        )}
+                        <FieldError message={errors.current_password} />
                         <label className={labelClass}>
                             {t('profile.newPassword')}
                             <input
@@ -123,10 +122,10 @@ export default function Edit() {
                                 className={fieldClass}
                             />
                         </label>
-                        {errors.password && <p className="text-sm text-danger">{serverMessage(errors.password)}</p>}
-                        <button type="submit" disabled={processing} className={buttonClass}>
+                        <FieldError message={errors.password} />
+                        <Button type="submit" disabled={processing} className="self-end">
                             {t('profile.changePassword')}
-                        </button>
+                        </Button>
                     </fieldset>
                 )}
             </Form>

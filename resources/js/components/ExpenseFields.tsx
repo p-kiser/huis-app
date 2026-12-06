@@ -2,11 +2,11 @@ import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useServerMessage } from '../i18n/serverMessages';
 import { categoryGroup, categoryIcon, groupCategories, isOther } from '../lib/categories';
 import type { Member } from '../lib/expenses';
 import type { SharedProps } from '../types';
 import { fieldClass, labelClass } from './Dialog';
+import { FieldError } from './FieldError';
 
 /** Category, "paid by" and "shared by": the same for expenses and recurring expenses. */
 export function ExpenseFields({
@@ -28,7 +28,6 @@ export function ExpenseFields({
 }) {
     const { user } = usePage<SharedProps>().props;
     const { t } = useTranslation();
-    const serverMessage = useServerMessage();
     // Controlled, so the icon next to the select follows the choice.
     const [selected, setSelected] = useState(category ?? 'general.other');
     const SelectedIcon = categoryIcon(selected);
@@ -68,7 +67,7 @@ export function ExpenseFields({
                     </select>
                 </div>
             </label>
-            {errors.category && <p className="text-sm text-danger">{serverMessage(errors.category)}</p>}
+            <FieldError message={errors.category} />
 
             <label className={labelClass}>
                 {t('expenses.paidBy')}
@@ -95,7 +94,7 @@ export function ExpenseFields({
                     </label>
                 ))}
             </fieldset>
-            {errors.participants && <p className="text-sm text-danger">{serverMessage(errors.participants)}</p>}
+            <FieldError message={errors.participants} />
         </>
     );
 }
