@@ -8,8 +8,8 @@ use laravel::validation::{Field, RuleError, ValidationRule};
 use serde::Serialize;
 
 use crate::balances::{Entry, balances, settle};
-use crate::models::{Category, Expense, ExpenseKind, ExpensePolicy, Household, User};
-use crate::money::{parse_chf, split_equally};
+use crate::models::{Category, CreatorOrPayer, Expense, ExpenseKind, ExpensePolicy, Household, User};
+use crate::money::parse_chf;
 
 /// A member as the expense forms need it: for "paid by" and "who shares".
 #[derive(Serialize)]
@@ -137,7 +137,7 @@ pub async fn store(
     Valid(input): Valid<ExpenseInput>,
 ) -> laravel::Result<Redirect> {
     let members = household.users().get().await?;
-    let (amount, parts) = amount_and_parts(&input, &members)?;
+    let (amount, participants) = amount_and_participants(members, &input.amount, input.paid_by, &input.participants)?;
 
     // The expense and its parts are saved together or not at all.
     db::transaction(async |_| {
@@ -153,7 +153,7 @@ pub async fn store(
         })
         .await?;
 
-        expense.save_parts(&members, &parts).await
+        expense.split_between(&participants).await
     })
     .await?;
 
@@ -174,7 +174,7 @@ pub async fn update(
     }
 
     let members = household.users().get().await?;
-    let (amount, parts) = amount_and_parts(&input, &members)?;
+    let (amount, participants) = amount_and_participants(members, &input.amount, input.paid_by, &input.participants)?;
 
     db::transaction(async |_| {
         update!(expense {
@@ -186,7 +186,7 @@ pub async fn update(
         })
         .await?;
 
-        expense.save_parts(&members, &parts).await
+        expense.split_between(&participants).await
     })
     .await?;
 
@@ -199,7 +199,8 @@ pub async fn store_transfer(
     Valid(input): Valid<TransferInput>,
 ) -> laravel::Result<Redirect> {
     let members = household.users().get().await?;
-    let (amount, receiver) = transfer_amount_and_receiver(&input, &members)?;
+    let (amount, receiver) = transfer_amount_and_receiver(&input, members)?;
+    let receiver = [receiver];
 
     db::transaction(async |_| {
         let transfer = create!(Expense {
@@ -215,7 +216,7 @@ pub async fn store_transfer(
         })
         .await?;
 
-        transfer.save_parts(&members, &[(receiver, amount)]).await
+        transfer.split_between(&receiver).await
     })
     .await?;
 
@@ -235,7 +236,8 @@ pub async fn update_transfer(
     }
 
     let members = household.users().get().await?;
-    let (amount, receiver) = transfer_amount_and_receiver(&input, &members)?;
+    let (amount, receiver) = transfer_amount_and_receiver(&input, members)?;
+    let receiver = [receiver];
 
     db::transaction(async |_| {
         update!(expense {
@@ -245,7 +247,7 @@ pub async fn update_transfer(
         })
         .await?;
 
-        expense.save_parts(&members, &[(receiver, amount)]).await
+        expense.split_between(&receiver).await
     })
     .await?;
 
@@ -266,37 +268,59 @@ pub async fn destroy(
     Ok(redirect!(index, &household))
 }
 
-/// The amount in Rappen and each participant's part, after checking that payer
-/// and participants are members. The form only offers members, so anything
-/// else is a tampered request and gets a plain 422.
-fn amount_and_parts(input: &ExpenseInput, members: &[User]) -> laravel::Result<(i64, Vec<(i64, i64)>)> {
-    let is_member = |id: i64| members.iter().any(|member| member.id == id);
-    if !is_member(input.paid_by) || !input.participants.iter().all(|&id| is_member(id)) {
-        laravel::abort!(422);
+/// Aborts with 422 unless every id is one of `members`. The forms only offer members,
+/// so anything else is a tampered request and gets no friendly message.
+pub(crate) fn require_members(members: &[User], ids: impl IntoIterator<Item = i64>) -> laravel::Result<()> {
+    for id in ids {
+        if !members.iter().any(|member| member.id == id) {
+            laravel::abort!(422);
+        }
     }
 
-    // Both checked by the validation, so neither fails anymore.
-    let Ok(amount) = parse_chf(&input.amount) else {
-        laravel::abort!(422);
-    };
-    let Ok(parts) = split_equally(amount, &input.participants, input.paid_by) else {
-        laravel::abort!(422);
-    };
-
-    Ok((amount, parts))
+    Ok(())
 }
 
-/// The amount in Rappen and the receiver of a transfer. Sender and receiver must
-/// be two different members; the form doesn't offer anything else.
-fn transfer_amount_and_receiver(input: &TransferInput, members: &[User]) -> laravel::Result<(i64, i64)> {
-    let is_member = |id: i64| members.iter().any(|member| member.id == id);
-    if !is_member(input.from) || !is_member(input.to) || input.from == input.to {
-        laravel::abort!(422);
-    }
-
-    let Ok(amount) = parse_chf(&input.amount) else {
+/// An amount the `Amount` rule already accepted, in Rappen (422 if it somehow isn't one).
+pub(crate) fn validated_amount(amount: &str) -> laravel::Result<i64> {
+    let Ok(rappen) = parse_chf(amount) else {
         laravel::abort!(422);
     };
 
-    Ok((amount, input.to))
+    Ok(rappen)
+}
+
+/// The amount in Rappen and the members sharing an expense (payer and participants
+/// checked to be members).
+pub(crate) fn amount_and_participants(
+    members: Vec<User>,
+    amount: &str,
+    paid_by: i64,
+    participant_ids: &[i64],
+) -> laravel::Result<(i64, Vec<User>)> {
+    require_members(
+        &members,
+        std::iter::once(paid_by).chain(participant_ids.iter().copied()),
+    )?;
+
+    let participants = members
+        .into_iter()
+        .filter(|member| participant_ids.contains(&member.id))
+        .collect();
+
+    Ok((validated_amount(amount)?, participants))
+}
+
+/// The amount in Rappen and the receiver of a transfer between two different members.
+fn transfer_amount_and_receiver(input: &TransferInput, members: Vec<User>) -> laravel::Result<(i64, User)> {
+    require_members(&members, [input.from, input.to])?;
+    if input.from == input.to {
+        laravel::abort!(422);
+    }
+
+    let receiver = members
+        .into_iter()
+        .find(|member| member.id == input.to)
+        .expect("checked by require_members");
+
+    Ok((validated_amount(&input.amount)?, receiver))
 }

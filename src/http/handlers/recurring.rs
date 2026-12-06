@@ -5,9 +5,8 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::time::civil;
 
-use crate::http::handlers::expenses::{Amount, members_of};
-use crate::models::{Category, Household, RecurringExpense, RecurringExpensePolicy, User};
-use crate::money::parse_chf;
+use crate::http::handlers::expenses::{Amount, amount_and_participants, members_of};
+use crate::models::{Category, CreatorOrPayer, Household, RecurringExpense, RecurringExpensePolicy, User};
 use crate::recurrence::{self, Interval};
 
 /// Messages are translation keys (resources/js/i18n/locales); the frontend translates them.
@@ -147,22 +146,9 @@ pub async fn destroy(
     Ok(redirect!(index, &household))
 }
 
-/// The amount in Rappen and the participants, after checking that payer and
-/// participants are members (the form offers nothing else: otherwise 422).
+/// The amount in Rappen and the participating members (see `expenses::amount_and_participants`).
 async fn checked(input: &RecurringInput, household: &Household) -> laravel::Result<(i64, Vec<User>)> {
     let members = household.users().get().await?;
-    let is_member = |id: i64| members.iter().any(|member| member.id == id);
-    if !is_member(input.paid_by) || !input.participants.iter().all(|&id| is_member(id)) {
-        laravel::abort!(422);
-    }
 
-    let Ok(amount) = parse_chf(&input.amount) else {
-        laravel::abort!(422);
-    };
-    let participants = members
-        .into_iter()
-        .filter(|member| input.participants.contains(&member.id))
-        .collect();
-
-    Ok((amount, participants))
+    amount_and_participants(members, &input.amount, input.paid_by, &input.participants)
 }

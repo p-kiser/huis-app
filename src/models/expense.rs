@@ -4,7 +4,8 @@ use laravel::prelude::*;
 use laravel::time::{Timestamp, civil};
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Household, User};
+use crate::models::{CreatorOrPayer, Household, User, creator_or_payer};
+use crate::money::split_equally;
 
 /// An expense or a settle-up payment between members.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize, Enum)]
@@ -149,29 +150,40 @@ pub struct Expense {
 }
 
 impl Expense {
-    /// Who may change or delete this entry: whoever recorded it, and whoever paid.
-    /// The one place for this rule: used by `ExpensePolicy` and for the UI.
-    pub fn editable_by(&self, user: &User) -> bool {
-        self.created_by == user.id || self.paid_by == user.id
-    }
+    /// Splits the amount equally between `participants` (see `money::split_equally`) and
+    /// saves their parts, replacing earlier ones. The one place that writes parts: new and
+    /// changed expenses, transfers (one participant: the receiver) and recurring ones.
+    /// Callers make sure there is at least one participant (`required` on the forms).
+    pub async fn split_between(&self, participants: &[User]) -> laravel::Result<()> {
+        let ids: Vec<i64> = participants.iter().map(|user| user.id).collect();
+        let Ok(parts) = split_equally(self.amount, &ids, self.paid_by) else {
+            laravel::abort!(422);
+        };
 
-    /// Replaces the expense's parts (`(user_id, Rappen)`): participants not in `parts`
-    /// are removed. Every user in `parts` must be in `users`.
-    pub async fn save_parts(&self, users: &[User], parts: &[(i64, i64)]) -> laravel::Result<()> {
-        let rows: Vec<_> = parts
+        let rows: Vec<_> = participants
             .iter()
-            .map(|(user_id, amount)| {
-                let participant = users
+            .map(|user| {
+                let amount = parts
                     .iter()
-                    .find(|user| user.id == *user_id)
-                    .expect("every participant is one of the users");
-                (participant, joined!(ExpensePart { amount: *amount }))
+                    .find(|(id, _)| *id == user.id)
+                    .map_or(0, |(_, amount)| *amount);
+                (user, joined!(ExpensePart { amount }))
             })
             .collect();
 
         self.participants().sync(rows).await?;
 
         Ok(())
+    }
+}
+
+impl CreatorOrPayer for Expense {
+    fn creator_id(&self) -> i64 {
+        self.created_by
+    }
+
+    fn payer_id(&self) -> i64 {
+        self.paid_by
     }
 }
 
@@ -184,23 +196,15 @@ pub struct ExpensePart {
 
 pub struct ExpensePolicy;
 
+/// Creator or payer, see `CreatorOrPayer`.
 #[policy]
 impl ExpensePolicy {
-    /// Creator or payer (see `Expense::editable_by`); everyone else gets a 403.
     pub fn update(user: &User, expense: &Expense) -> Access {
-        if expense.editable_by(user) {
-            Access::allow()
-        } else {
-            Access::deny("errors.expense.notYours")
-        }
+        creator_or_payer(user, expense)
     }
 
     pub fn delete(user: &User, expense: &Expense) -> Access {
-        if expense.editable_by(user) {
-            Access::allow()
-        } else {
-            Access::deny("errors.expense.notYours")
-        }
+        creator_or_payer(user, expense)
     }
 }
 
