@@ -1,45 +1,23 @@
-import { Form, Link, usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { ArrowRightLeft, Plus, Repeat } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Dialog, FormFooter, fieldClass, labelClass } from '../../components/Dialog';
-import { ExpenseFields } from '../../components/ExpenseFields';
+import { Button, buttonClass } from '../../components/Button';
+import { BalanceCard } from '../../components/expenses/BalanceCard';
+import { ExpenseForm } from '../../components/expenses/ExpenseForm';
+import type { ExpenseEditing } from '../../components/expenses/ExpenseForm';
+import { TransferForm } from '../../components/expenses/TransferForm';
+import type { TransferEditing } from '../../components/expenses/TransferForm';
 import { intlLocale } from '../../i18n';
-import { useServerMessage } from '../../i18n/serverMessages';
 import AppLayout from '../../layouts/AppLayout';
 import { categoryIcon } from '../../lib/categories';
-import { asDate, today } from '../../lib/expenses';
-import type { Member } from '../../lib/expenses';
-import { formatChf, rappenToInput } from '../../lib/money';
+import { asDate, byMonth, receiverOf } from '../../lib/expenses';
+import type { Expense, Member, Settlement } from '../../lib/expenses';
+import { formatChf } from '../../lib/money';
 import { useOnline } from '../../lib/offline';
-import type { HouseholdLink, SharedProps } from '../../types';
-
-interface Expense {
-    id: number;
-    kind: 'expense' | 'transfer';
-    title: string;
-    /** In Rappen. */
-    amount: number;
-    /** `YYYY-MM-DD`. */
-    spent_on: string;
-    category: string | null;
-    paid_by: number;
-    created_by: number;
-    /** The recurring expense it was created from. */
-    recurring_id: number | null;
-    /** Who shares the expense, each with their part (in Rappen). A transfer's only participant is its receiver. */
-    participants: { id: number; join: { amount: number } }[];
-}
-
-/** A suggested payment that settles the balances. */
-interface Settlement {
-    from: number;
-    to: number;
-    /** In Rappen. */
-    amount: number;
-}
+import type { SharedProps } from '../../types';
 
 interface Props extends SharedProps {
     expenses: Expense[];
@@ -51,30 +29,9 @@ interface Props extends SharedProps {
     categories: string[];
 }
 
-/** What the expense dialog shows: a new expense, an existing one, or nothing. */
-type Editing = Expense | 'new' | null;
-
-/** What the transfer dialog shows: an existing transfer, a new one (maybe prefilled from a settlement), or nothing. */
-type TransferEditing = { transfer: Expense } | { preset: Settlement | null } | null;
-
-/** Expenses grouped by month (`YYYY-MM`), keeping the server's order (newest first). */
-function byMonth(expenses: Expense[]): [string, Expense[]][] {
-    const months = new Map<string, Expense[]>();
-    for (const expense of expenses) {
-        const month = expense.spent_on.slice(0, 7);
-        months.set(month, [...(months.get(month) ?? []), expense]);
-    }
-    return [...months];
-}
-
-/** A transfer's receiver: its only participant. */
-function receiverOf(transfer: Expense): number {
-    return transfer.participants[0]?.id ?? 0;
-}
-
 export default function Index() {
-    const { expenses, editable, settlements, members, categories, household, user } = usePage<Props>().props;
-    const [editing, setEditing] = useState<Editing>(null);
+    const { expenses, editable, settlements, members, categories, household } = usePage<Props>().props;
+    const [editing, setEditing] = useState<ExpenseEditing>(null);
     const [transferring, setTransferring] = useState<TransferEditing>(null);
     const online = useOnline();
     const { t } = useTranslation();
@@ -88,18 +45,6 @@ export default function Index() {
     const monthFormat = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' });
     const dayFormat = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
 
-    /** A settlement from the current user's point of view. */
-    const describe = (settlement: Settlement) => {
-        const amount = formatChf(settlement.amount, locale);
-        if (settlement.from === user?.id) {
-            return t('expenses.balance.youOwe', { name: nameOf(settlement.to), amount });
-        }
-        if (settlement.to === user?.id) {
-            return t('expenses.balance.owesYou', { name: nameOf(settlement.from), amount });
-        }
-        return t('expenses.balance.owes', { from: nameOf(settlement.from), to: nameOf(settlement.to), amount });
-    };
-
     return (
         <div className="flex flex-col gap-4 p-4">
             <div className="flex items-center justify-between">
@@ -109,48 +54,24 @@ export default function Index() {
                         href={`/${household.slug}/expenses/recurring`}
                         aria-label={t('expenses.recurring.title')}
                         title={t('expenses.recurring.title')}
-                        className="flex items-center rounded border border-border px-3 py-2 hover:bg-surface-muted"
+                        className={buttonClass('outline')}
                     >
                         <Repeat className="size-4" aria-hidden />
                     </Link>
-                    <button
-                        type="button"
-                        onClick={() => setEditing('new')}
-                        disabled={!online}
-                        className="flex items-center gap-1 rounded bg-accent px-3 py-2 text-sm font-medium text-accent-fg disabled:opacity-50"
-                    >
+                    <Button onClick={() => setEditing('new')} disabled={!online}>
                         <Plus className="size-4" aria-hidden />
                         {t('expenses.new')}
-                    </button>
+                    </Button>
                 </div>
             </div>
 
             {expenses.length > 0 && (
-                <section
-                    aria-label={t('expenses.balance.title')}
-                    className="flex flex-col gap-2 rounded-lg bg-surface p-3"
-                >
-                    {settlements.length === 0 ? (
-                        <p>{t('expenses.balance.settled')}</p>
-                    ) : (
-                        settlements.map((settlement) => (
-                            <div
-                                key={`${settlement.from}-${settlement.to}`}
-                                className="flex items-center justify-between gap-2"
-                            >
-                                <p className="font-semibold">{describe(settlement)}</p>
-                                <button
-                                    type="button"
-                                    onClick={() => setTransferring({ preset: settlement })}
-                                    disabled={!online}
-                                    className="shrink-0 rounded border border-border px-3 py-1 text-sm hover:bg-surface-muted disabled:opacity-50"
-                                >
-                                    {t('expenses.balance.settleUp')}
-                                </button>
-                            </div>
-                        ))
-                    )}
-                </section>
+                <BalanceCard
+                    settlements={settlements}
+                    members={members}
+                    online={online}
+                    onSettleUp={(settlement) => setTransferring({ preset: settlement })}
+                />
             )}
 
             {expenses.length === 0 && <p className="text-muted">{t('expenses.empty')}</p>}
@@ -250,255 +171,6 @@ export default function Index() {
                 online={online}
                 onClose={() => setTransferring(null)}
             />
-        </div>
-    );
-}
-
-/** Add or change an expense. */
-function ExpenseForm({
-    editing,
-    household,
-    members,
-    categories,
-    online,
-    onClose,
-}: {
-    editing: Editing;
-    household: HouseholdLink;
-    members: Member[];
-    categories: string[];
-    online: boolean;
-    onClose: () => void;
-}) {
-    const { t } = useTranslation();
-    const serverMessage = useServerMessage();
-
-    const expense = editing === 'new' ? null : editing;
-    const participants = expense?.participants.map((participant) => participant.id);
-    const action = expense ? `/${household.slug}/expenses/${expense.id}` : `/${household.slug}/expenses`;
-    const heading = expense ? t('expenses.edit') : t('expenses.new');
-
-    return (
-        <Dialog open={editing !== null} label={heading} onClose={onClose}>
-            <Form
-                // A fresh form per expense, so the fields start with that expense's values.
-                key={expense?.id ?? 'new'}
-                action={action}
-                method={expense ? 'put' : 'post'}
-                onSuccess={onClose}
-                disableWhileProcessing
-                className="flex flex-col gap-3 p-4"
-            >
-                {({ errors, processing }) => (
-                    <fieldset disabled={!online} className="flex flex-col gap-3 disabled:opacity-50">
-                        <h2 className="font-semibold">{heading}</h2>
-
-                        <label className={labelClass}>
-                            {t('expenses.what')}
-                            <input
-                                type="text"
-                                name="title"
-                                defaultValue={expense?.title ?? ''}
-                                required
-                                maxLength={200}
-                                dir="auto"
-                                autoFocus
-                                className={fieldClass}
-                            />
-                        </label>
-                        {errors.title && <p className="text-sm text-danger">{serverMessage(errors.title)}</p>}
-
-                        <div className="flex gap-3">
-                            <label className={`${labelClass} flex-1`}>
-                                {t('expenses.amount')}
-                                <input
-                                    type="text"
-                                    name="amount"
-                                    defaultValue={expense ? rappenToInput(expense.amount) : ''}
-                                    required
-                                    inputMode="decimal"
-                                    placeholder="0.00"
-                                    autoComplete="off"
-                                    className={`${fieldClass} tabular-nums`}
-                                />
-                            </label>
-                            <label className={`${labelClass} flex-1`}>
-                                {t('expenses.date')}
-                                <input
-                                    type="date"
-                                    name="spent_on"
-                                    required
-                                    defaultValue={expense?.spent_on ?? today()}
-                                    className={fieldClass}
-                                />
-                            </label>
-                        </div>
-                        {errors.amount && <p className="text-sm text-danger">{serverMessage(errors.amount)}</p>}
-                        {errors.spent_on && <p className="text-sm text-danger">{serverMessage(errors.spent_on)}</p>}
-
-                        <ExpenseFields
-                            members={members}
-                            categories={categories}
-                            category={expense?.category}
-                            paidBy={expense?.paid_by}
-                            participants={participants}
-                            errors={errors}
-                        />
-
-                        <FormFooter
-                            deleteAction={expense ? `/${household.slug}/expenses/${expense.id}` : null}
-                            confirmText={t('expenses.confirmDelete')}
-                            processing={processing}
-                            onClose={onClose}
-                        />
-                    </fieldset>
-                )}
-            </Form>
-        </Dialog>
-    );
-}
-
-/** Record a settle-up payment, or change one. */
-function TransferForm({
-    editing,
-    household,
-    members,
-    online,
-    onClose,
-}: {
-    editing: TransferEditing;
-    household: HouseholdLink;
-    members: Member[];
-    online: boolean;
-    onClose: () => void;
-}) {
-    const { user } = usePage<SharedProps>().props;
-    const { t } = useTranslation();
-    const serverMessage = useServerMessage();
-
-    const transfer = editing && 'transfer' in editing ? editing.transfer : null;
-    const preset = editing && 'preset' in editing ? editing.preset : null;
-
-    // Defaults: the transfer's values, else the suggestion, else "me to the first other member".
-    const initialFrom = transfer?.paid_by ?? preset?.from ?? user?.id ?? members[0]?.id ?? 0;
-    const initialTo =
-        (transfer && receiverOf(transfer)) ||
-        preset?.to ||
-        members.find((member) => member.id !== initialFrom)?.id ||
-        0;
-    const amount = transfer?.amount ?? preset?.amount;
-    const action = transfer ? `/${household.slug}/transfers/${transfer.id}` : `/${household.slug}/transfers`;
-    const heading = transfer ? t('expenses.transfer.edit') : t('expenses.transfer.new');
-
-    return (
-        <Dialog open={editing !== null} label={heading} onClose={onClose}>
-            <Form
-                key={transfer?.id ?? `new-${preset?.from}-${preset?.to}`}
-                action={action}
-                method={transfer ? 'put' : 'post'}
-                onSuccess={onClose}
-                disableWhileProcessing
-                className="flex flex-col gap-3 p-4"
-            >
-                {({ errors, processing }) => (
-                    <fieldset disabled={!online} className="flex flex-col gap-3 disabled:opacity-50">
-                        <h2 className="font-semibold">{heading}</h2>
-
-                        <FromTo members={members} initialFrom={initialFrom} initialTo={initialTo} />
-
-                        <div className="flex gap-3">
-                            <label className={`${labelClass} flex-1`}>
-                                {t('expenses.amount')}
-                                <input
-                                    type="text"
-                                    name="amount"
-                                    defaultValue={amount ? rappenToInput(amount) : ''}
-                                    required
-                                    inputMode="decimal"
-                                    placeholder="0.00"
-                                    autoComplete="off"
-                                    className={`${fieldClass} tabular-nums`}
-                                />
-                            </label>
-                            <label className={`${labelClass} flex-1`}>
-                                {t('expenses.date')}
-                                <input
-                                    type="date"
-                                    name="spent_on"
-                                    required
-                                    defaultValue={transfer?.spent_on ?? today()}
-                                    className={fieldClass}
-                                />
-                            </label>
-                        </div>
-                        {errors.amount && <p className="text-sm text-danger">{serverMessage(errors.amount)}</p>}
-                        {errors.spent_on && <p className="text-sm text-danger">{serverMessage(errors.spent_on)}</p>}
-                        {!transfer && <p className="text-sm text-muted">{t('expenses.transfer.hint')}</p>}
-
-                        <FormFooter
-                            deleteAction={transfer ? `/${household.slug}/expenses/${transfer.id}` : null}
-                            confirmText={t('expenses.transfer.confirmDelete')}
-                            processing={processing}
-                            onClose={onClose}
-                        />
-                    </fieldset>
-                )}
-            </Form>
-        </Dialog>
-    );
-}
-
-/**
- * Sender and receiver. The receiver list leaves out the sender, so nobody pays themselves.
- * Starts from the initial values on mount; the keyed form remounts it per transfer.
- */
-function FromTo({ members, initialFrom, initialTo }: { members: Member[]; initialFrom: number; initialTo: number }) {
-    const [from, setFrom] = useState(initialFrom);
-    const [to, setTo] = useState(initialTo);
-    const { t } = useTranslation();
-
-    const changeFrom = (id: number) => {
-        setFrom(id);
-        // The old receiver can't be the new sender.
-        if (id === to) {
-            setTo(members.find((member) => member.id !== id)?.id ?? 0);
-        }
-    };
-
-    return (
-        <div className="flex gap-3">
-            <label className={`${labelClass} flex-1`}>
-                {t('expenses.transfer.from')}
-                <select
-                    name="from"
-                    value={from}
-                    onChange={(event) => changeFrom(Number(event.target.value))}
-                    className={fieldClass}
-                >
-                    {members.map((member) => (
-                        <option key={member.id} value={member.id}>
-                            {member.name}
-                        </option>
-                    ))}
-                </select>
-            </label>
-            <label className={`${labelClass} flex-1`}>
-                {t('expenses.transfer.to')}
-                <select
-                    name="to"
-                    value={to}
-                    onChange={(event) => setTo(Number(event.target.value))}
-                    className={fieldClass}
-                >
-                    {members
-                        .filter((member) => member.id !== from)
-                        .map((member) => (
-                            <option key={member.id} value={member.id}>
-                                {member.name}
-                            </option>
-                        ))}
-                </select>
-            </label>
         </div>
     );
 }

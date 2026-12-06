@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Button } from './Button';
+
 /** A native modal dialog (Esc and backdrop handling for free), open while `open` is true. */
 export function Dialog({
     open,
@@ -58,20 +60,16 @@ export function FormFooter({
             <div className="flex items-center justify-between gap-2 rounded bg-danger-surface p-3">
                 <span className="text-sm text-danger">{confirmText}</span>
                 <div className="flex gap-2">
-                    <button
-                        type="button"
-                        onClick={() => setConfirmDelete(false)}
-                        className="rounded px-3 py-1 text-sm hover:bg-danger-surface"
-                    >
+                    <Button variant="ghost" size="sm" onClick={() => setConfirmDelete(false)}>
                         {t('actions.no')}
-                    </button>
-                    <button
-                        type="button"
+                    </Button>
+                    <Button
+                        variant="dangerSolid"
+                        size="sm"
                         onClick={() => router.delete(deleteAction, { onSuccess: onClose })}
-                        className="rounded bg-danger px-3 py-1 text-sm text-white"
                     >
                         {t('actions.delete')}
-                    </button>
+                    </Button>
                 </div>
             </div>
         );
@@ -80,27 +78,19 @@ export function FormFooter({
     return (
         <div className="flex items-center justify-between gap-2">
             {deleteAction ? (
-                <button
-                    type="button"
-                    onClick={() => setConfirmDelete(true)}
-                    className="rounded px-3 py-2 text-sm text-danger hover:bg-danger-surface"
-                >
+                <Button variant="danger" onClick={() => setConfirmDelete(true)}>
                     {t('actions.delete')}
-                </button>
+                </Button>
             ) : (
                 <span />
             )}
             <div className="flex gap-2">
-                <button type="button" onClick={onClose} className="rounded px-3 py-2 text-sm hover:bg-surface-muted">
+                <Button variant="ghost" onClick={onClose}>
                     {t('actions.cancel')}
-                </button>
-                <button
-                    type="submit"
-                    disabled={processing}
-                    className="rounded bg-accent px-4 py-2 text-sm font-medium text-accent-fg disabled:opacity-50"
-                >
+                </Button>
+                <Button type="submit" disabled={processing}>
                     {t('actions.save')}
-                </button>
+                </Button>
             </div>
         </div>
     );
