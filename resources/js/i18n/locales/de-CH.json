@@ -31,8 +31,8 @@
         "passwordSaved": "Passwort geändert."
     },
     "themes": {
-        "rosa": "Rosa",
         "hell": "Hell",
+        "fancy": "Fancy",
         "dunkel": "Dunkel"
     },
     "auth": {

@@ -31,8 +31,8 @@
         "passwordSaved": "تغيّرت كلمة السر."
     },
     "themes": {
-        "rosa": "زهري",
         "hell": "فاتح",
+        "fancy": "فانسي",
         "dunkel": "غامق"
     },
     "auth": {

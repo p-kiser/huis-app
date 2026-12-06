@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 /*
- * IBM Plex (OFL), self-hosted - no Google Fonts. Mono for the Rosa theme and all titles,
+ * IBM Plex (OFL), self-hosted - no Google Fonts. Mono for the Fancy theme and all titles,
  * Sans (variable, all weights in one file) for reading in the other themes.
  */
 @import '@fontsource-variable/ibm-plex-sans';
@@ -43,7 +43,8 @@
 
 /*
  * Fonts, and the pastel color per feature as on the old huis dashboard (the same in
- * every theme). Not `inline`: these are emitted as CSS variables that the themes use.
+ * every theme, e.g. for the tab of each feature). Not `inline`: these are emitted as
+ * CSS variables that the themes use.
  */
 @theme {
     --font-sans:
@@ -53,37 +54,84 @@
         'IBM Plex Mono', 'IBM Plex Sans Arabic', ui-monospace, monospace, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Noto Color Emoji';
 
-    --color-feature-lists: #f0a8dc;
-    --color-feature-notes: #fef08a;
+    --color-feature-lists: var(--pink-200);
+    --color-feature-notes: var(--yellow-200);
     --color-feature-recipes: #f0d8a8;
-    --color-feature-expenses: #b6e3c6;
+    --color-feature-expenses: var(--green-200);
 }
 
-/* "Rosa": the default, after the old Postiliste. */
+/*
+ * One scale per feature color, light to dark. Every pairing the themes use is checked
+ * against WCAG AA (4.5:1 for text):
+ *   white on 700 ≥ 6.4 · 700 on 100 ≥ 4.6 · 800 on 100 ≥ 6.1 · 950 on 100 ≥ 12
+ *   #18181b on 300 ≥ 7.9 (dark theme accent with dark text)
+ */
+:root {
+    --pink-50: #fdf0f8;
+    --pink-100: #f8cdea;
+    --pink-200: #f0a8dc;
+    --pink-300: #ec8fd0;
+    --pink-700: #a8296f;
+    --pink-800: #6e3a5e;
+    --pink-950: #2b1426;
+
+    --yellow-50: #fefce8;
+    --yellow-100: #fdf3b0;
+    --yellow-200: #fef08a;
+    --yellow-300: #fde047;
+    /* Ochre: a pure yellow can't carry white text. */
+    --yellow-700: #7c5800;
+    --yellow-800: #5c4710;
+    --yellow-950: #2a2108;
+
+    --green-50: #effaf3;
+    --green-100: #d3f0de;
+    --green-200: #b6e3c6;
+    --green-300: #86d9a6;
+    --green-700: #1c6b3f;
+    --green-800: #2e5742;
+    --green-950: #0f2a1b;
+}
+
+/*
+ * The current feature's scale as --f-*: set on <html> from the URL (lib/feature.ts and the
+ * inline script in app.html). Pages without a feature (login, profile) use pink.
+ */
 :root,
-[data-theme='rosa'] {
-    color-scheme: light;
-    /* Monospace everywhere, like an IDE. */
-    --font-body: var(--font-mono);
-    /* Lighter than the old #f0a8dc, which stays as the Postiliste tab color. */
-    --bg: #f8cdea;
-    --surface: rgb(255 255 255 / 0.7);
-    --surface-solid: #fdf0f8;
-    --surface-muted: rgb(255 255 255 / 0.45);
-    --fg: #2b1426;
-    --muted: #6e4a64;
-    --border: rgb(43 20 38 / 0.15);
-    --accent: #2b1426;
-    --accent-fg: #ffffff;
-    --danger: #b42318;
-    --danger-surface: #fde8e8;
-    --warn-fg: #78350f;
-    --warn-surface: #fef3c7;
+[data-feature='lists'] {
+    --f-50: var(--pink-50);
+    --f-100: var(--pink-100);
+    --f-200: var(--pink-200);
+    --f-300: var(--pink-300);
+    --f-700: var(--pink-700);
+    --f-800: var(--pink-800);
+    --f-950: var(--pink-950);
 }
 
+[data-feature='notes'] {
+    --f-50: var(--yellow-50);
+    --f-100: var(--yellow-100);
+    --f-200: var(--yellow-200);
+    --f-300: var(--yellow-300);
+    --f-700: var(--yellow-700);
+    --f-800: var(--yellow-800);
+    --f-950: var(--yellow-950);
+}
+
+[data-feature='expenses'] {
+    --f-50: var(--green-50);
+    --f-100: var(--green-100);
+    --f-200: var(--green-200);
+    --f-300: var(--green-300);
+    --f-700: var(--green-700);
+    --f-800: var(--green-800);
+    --f-950: var(--green-950);
+}
+
+/* "Hell": the default. White, dark text, the feature color only as accent. */
+:root,
 [data-theme='hell'] {
     color-scheme: light;
-    /* :root (Rosa) also applies here, so set the font explicitly. */
     --font-body: var(--font-sans);
     --bg: #fafafa;
     --surface: #ffffff;
@@ -92,7 +140,7 @@
     --fg: #18181b;
     --muted: #71717a;
     --border: #e4e4e7;
-    --accent: #18181b;
+    --accent: var(--f-700);
     --accent-fg: #ffffff;
     --danger: #dc2626;
     --danger-surface: #fef2f2;
@@ -100,6 +148,30 @@
     --warn-surface: #fef3c7;
 }
 
+/*
+ * "Fancy" (formerly "Rosa", after the old Postiliste): a pastel background in the current
+ * feature's color. The playground for more colors and effects later; keep those in here.
+ */
+[data-theme='fancy'] {
+    color-scheme: light;
+    /* Monospace everywhere, like an IDE. */
+    --font-body: var(--font-mono);
+    --bg: var(--f-100);
+    --surface: rgb(255 255 255 / 0.7);
+    --surface-solid: var(--f-50);
+    --surface-muted: rgb(255 255 255 / 0.45);
+    --fg: var(--f-950);
+    --muted: var(--f-800);
+    --border: color-mix(in srgb, var(--f-950) 15%, transparent);
+    --accent: var(--f-700);
+    --accent-fg: #ffffff;
+    --danger: #b42318;
+    --danger-surface: #fde8e8;
+    --warn-fg: #78350f;
+    --warn-surface: #fef3c7;
+}
+
+/* "Dunkel": dark, with a light shade of the feature color as accent. */
 [data-theme='dunkel'] {
     color-scheme: dark;
     --font-body: var(--font-sans);
@@ -110,7 +182,7 @@
     --fg: #fafafa;
     --muted: #a1a1aa;
     --border: #3f3f46;
-    --accent: #f0a8dc;
+    --accent: var(--f-300);
     --accent-fg: #18181b;
     --danger: #f87171;
     --danger-surface: #3b1d1d;
@@ -119,6 +191,11 @@
 }
 
 @layer base {
+    /* Keyboard focus in the current accent (a mouse click shows none). */
+    :focus-visible {
+        outline-color: var(--accent);
+    }
+
     body {
         background-color: var(--bg);
         color: var(--fg);

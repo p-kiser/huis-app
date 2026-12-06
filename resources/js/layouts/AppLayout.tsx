@@ -9,6 +9,7 @@ import { languages, useLanguage } from '../i18n';
 import { clearPageCaches, useOnline } from '../lib/offline';
 import { themes, useTheme } from '../lib/theme';
 import { useDismiss } from '../lib/useDismiss';
+import { applyFeature } from '../lib/feature';
 import type { CurrentUser, HouseholdLink, SharedProps } from '../types';
 
 interface Feature {
@@ -32,6 +33,13 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     const currentUrl = page.url;
     const online = useOnline();
     const { t } = useTranslation();
+
+    // Each feature has its own color (accent, and in Fancy the background). Reset when the
+    // layout goes away (e.g. logout), so the login page doesn't keep the last feature's color.
+    useEffect(() => {
+        applyFeature(currentUrl);
+        return () => applyFeature('/');
+    }, [currentUrl]);
 
     return (
         <div className="mx-auto flex min-h-screen max-w-md flex-col text-fg">
