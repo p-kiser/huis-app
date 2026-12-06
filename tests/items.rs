@@ -234,3 +234,17 @@ async fn another_households_item_cannot_be_removed(app: Application) -> laravel:
 
     Ok(())
 }
+
+#[laravel::test]
+async fn the_start_page_opens_the_alphabetically_first_household(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    // Joined first, but later in the alphabet.
+    let zebra = create!(Household::factory() { name: "Zebra", slug: "zebra" }).await?;
+    let alpha = create!(Household::factory() { name: "Alpha", slug: "alpha" }).await?;
+    zebra.users().attach(&user).await?;
+    alpha.users().attach(&user).await?;
+
+    app.get("/").acting_as(&user).await.assert_redirect_to("/alpha/lists");
+
+    Ok(())
+}

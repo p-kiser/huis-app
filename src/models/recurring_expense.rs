@@ -1,11 +1,11 @@
 use laravel::auth::{Access, policy};
 use laravel::db;
 use laravel::model::{BelongsTo, BelongsToMany, Faker, IntoCreate, create, factory, model, update};
-use laravel::time::{Timestamp, civil};
+use laravel::time::{Timestamp, ToSpan, civil};
 
 use crate::models::{Category, Expense, ExpenseKind, Household, User};
 use crate::money::split_equally;
-use crate::recurrence::{Interval, due_dates};
+use crate::recurrence::{Interval, backfill_limit, due_dates};
 
 /// A template for an expense that comes back every month or year (rent, subscriptions).
 /// `expenses:recurring` creates the due expenses from it every night.
@@ -48,9 +48,12 @@ impl RecurringExpense {
     /// Creates the expenses due up to `today` that weren't created yet, and returns how many.
     /// They belong to the template's creator, like an entry they recorded themselves.
     /// Each run continues after `generated_until`, so missed runs are caught up and deleted
-    /// expenses stay deleted.
+    /// expenses stay deleted; nothing older than a year is created.
     pub async fn generate_due(&mut self, today: civil::Date) -> laravel::Result<usize> {
-        let dates = due_dates(self.interval, self.starts_on, self.ends_on, self.generated_until, today);
+        // Never further back than a year (see `backfill_limit`), whatever the start date says.
+        let before_limit = backfill_limit(today).saturating_sub(1.day());
+        let after = Some(self.generated_until.map_or(before_limit, |last| last.max(before_limit)));
+        let dates = due_dates(self.interval, self.starts_on, self.ends_on, after, today);
         let Some(&last) = dates.last() else {
             return Ok(0);
         };
