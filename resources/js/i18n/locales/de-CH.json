@@ -131,7 +131,10 @@
             "confirmDelete": "Wirklich löschen? Bereits erfasste Ausgaben bleiben.",
             "generated": "Wiederkehrend"
         },
-        "otherIn": "{{group}} · {{name}}"
+        "otherIn": "{{group}} · {{name}}",
+        "emptyMonth": "Keine Ausgaben in diesem Monat.",
+        "previousMonth": "Vorheriger Monat",
+        "nextMonth": "Nächster Monat"
     },
     "categoryGroups": {
         "utilities": "Nebenkosten",

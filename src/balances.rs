@@ -1,9 +1,11 @@
 //! Who owes whom: balances from expenses and transfers, and the payments that settle them.
-//! Pure functions on plain numbers (Rappen), so they're easy to test.
+//! The rules are pure functions on plain numbers (Rappen), so they're easy to test; the
+//! app computes the balances in the database (`household_balances`) by the same rule.
 
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
 
+use laravel::db;
 use serde::Serialize;
 
 /// One expense or transfer: who paid how much, and each participant's part.
@@ -36,6 +38,35 @@ pub fn balances(entries: &[Entry]) -> BTreeMap<i64, i64> {
     }
 
     balances
+}
+
+#[derive(db::FromRow)]
+struct BalanceRow {
+    user_id: i64,
+    balance: i64,
+}
+
+/// The balances of a household, computed by the database over all its expenses and
+/// transfers (the same rule as `balances`): no need to load the whole history.
+pub async fn household_balances(household_id: i64) -> laravel::Result<BTreeMap<i64, i64>> {
+    let rows = db::query!(
+        "SELECT user_id, SUM(amount)::bigint AS balance
+         FROM (
+             SELECT paid_by AS user_id, amount
+             FROM expenses
+             WHERE household_id = {household_id}
+             UNION ALL
+             SELECT expense_parts.user_id, -expense_parts.amount
+             FROM expense_parts
+             JOIN expenses ON expenses.id = expense_parts.expense_id
+             WHERE expenses.household_id = {household_id}
+         ) AS entries
+         GROUP BY user_id"
+    )
+    .select_as::<BalanceRow>()
+    .await?;
+
+    Ok(rows.into_iter().map(|row| (row.user_id, row.balance)).collect())
 }
 
 /// Payments that bring every balance to zero: the largest debtor pays the largest

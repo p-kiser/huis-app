@@ -80,6 +80,36 @@ async fn the_password_can_be_changed(app: Application) -> laravel::Result<()> {
 }
 
 #[laravel::test]
+async fn a_new_password_keeps_this_device_and_logs_out_the_others(app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory() { password: "old-password" }).await?;
+    let login = [("email", user.email.as_str()), ("password", "old-password")];
+
+    // Two devices, each with its own session.
+    let phone = app.post("/login").form(login).await;
+    let laptop = app.post("/login").form(login).await;
+
+    let changed = app
+        .put("/profile/password")
+        .with_cookies_from(&laptop)
+        .form([
+            ("current_password", "old-password"),
+            ("password", "new-password"),
+            ("password_confirmation", "new-password"),
+        ])
+        .await;
+    changed.assert_redirect_to("/profile");
+
+    // The laptop stays logged in, the phone is sent to the login page.
+    app.get("/profile").with_cookies_from(&changed).await.assert_ok();
+    app.get("/profile")
+        .with_cookies_from(&phone)
+        .await
+        .assert_redirect_to("/login");
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn the_current_password_must_be_right(app: Application) -> laravel::Result<()> {
     let user = create!(User::factory() { password: "old-password" }).await?;
 

@@ -294,3 +294,32 @@ async fn a_failing_template_does_not_stop_the_others(app: Application) -> larave
 
     Ok(())
 }
+
+#[laravel::test]
+async fn changing_a_template_only_affects_future_expenses(app: Application) -> laravel::Result<()> {
+    let (household, user, partner) = couple().await?;
+
+    app.post(format!("/{}/expenses/recurring", household.slug))
+        .acting_as(&user)
+        .json(rent(&user, &[user.id, partner.id], two_months_ago()?))
+        .await;
+    let template = household.recurring_expenses().first().await?.expect("created");
+
+    // The rent goes up.
+    let mut changed = rent(&user, &[user.id, partner.id], two_months_ago()?);
+    changed["amount"] = json!("2100");
+    app.put(format!("/{}/expenses/recurring/{}", household.slug, template.id))
+        .acting_as(&user)
+        .json(changed)
+        .await
+        .assert_redirect_to(format!("/{}/expenses/recurring", household.slug));
+
+    app.assert_database_has("recurring_expenses", json!({ "id": template.id, "amount": 210_000 }))
+        .await;
+    // The three expenses already created keep the old amount, and none are added.
+    app.assert_database_count("expenses", 3).await;
+    app.assert_database_has("expenses", json!({ "recurring_id": template.id, "amount": 200_000 }))
+        .await;
+
+    Ok(())
+}

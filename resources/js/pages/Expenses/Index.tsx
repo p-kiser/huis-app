@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ArrowRightLeft, Plus, Repeat } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Repeat } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,19 +7,24 @@ import { useTranslation } from 'react-i18next';
 import { Button, buttonClass } from '../../components/Button';
 import { BalanceCard } from '../../components/expenses/BalanceCard';
 import { ExpenseForm } from '../../components/expenses/ExpenseForm';
+import { ExpenseRow } from '../../components/expenses/ExpenseRow';
 import type { ExpenseEditing } from '../../components/expenses/ExpenseForm';
 import { TransferForm } from '../../components/expenses/TransferForm';
 import type { TransferEditing } from '../../components/expenses/TransferForm';
 import { intlLocale } from '../../i18n';
 import AppLayout from '../../layouts/AppLayout';
-import { categoryIcon } from '../../lib/categories';
-import { asDate, byMonth, receiverOf } from '../../lib/expenses';
+import { asDate } from '../../lib/expenses';
 import type { Expense, Member, Settlement } from '../../lib/expenses';
 import { formatChf } from '../../lib/money';
 import { useOnline } from '../../lib/offline';
 import type { SharedProps } from '../../types';
 
 interface Props extends SharedProps {
+    /** The month shown, `YYYY-MM`. */
+    month: string;
+    previous: string;
+    /** Null for the current month: nothing to page to in the future. */
+    next: string | null;
     expenses: Expense[];
     /** IDs of the expenses the current user may change: recorded or paid by them. */
     editable: number[];
@@ -30,7 +35,8 @@ interface Props extends SharedProps {
 }
 
 export default function Index() {
-    const { expenses, editable, settlements, members, categories, household } = usePage<Props>().props;
+    const { month, previous, next, expenses, editable, settlements, members, categories, household } =
+        usePage<Props>().props;
     const [editing, setEditing] = useState<ExpenseEditing>(null);
     const [transferring, setTransferring] = useState<TransferEditing>(null);
     const online = useOnline();
@@ -41,9 +47,12 @@ export default function Index() {
         return null;
     }
 
-    const nameOf = (id: number) => members.find((member) => member.id === id)?.name ?? '?';
-    const monthFormat = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' });
-    const dayFormat = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
+    const base = `/${household.slug}/expenses`;
+    const monthName = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(asDate(`${month}-01`));
+    // Transfers move money between members; they aren't spending.
+    const total = expenses
+        .filter((expense) => expense.kind === 'expense')
+        .reduce((sum, expense) => sum + expense.amount, 0);
 
     return (
         <div className="flex flex-col gap-4 p-4">
@@ -65,96 +74,64 @@ export default function Index() {
                 </div>
             </div>
 
-            {expenses.length > 0 && (
-                <BalanceCard
-                    settlements={settlements}
-                    members={members}
-                    online={online}
-                    onSettleUp={(settlement) => setTransferring({ preset: settlement })}
-                />
-            )}
+            <BalanceCard
+                settlements={settlements}
+                members={members}
+                online={online}
+                onSettleUp={(settlement) => setTransferring({ preset: settlement })}
+            />
 
-            {expenses.length === 0 && <p className="text-muted">{t('expenses.empty')}</p>}
+            <section aria-label={monthName} className="flex flex-col gap-1">
+                <div className="flex items-center justify-between gap-2 px-1">
+                    <Link
+                        href={`${base}?month=${previous}`}
+                        preserveScroll
+                        aria-label={t('expenses.previousMonth')}
+                        title={t('expenses.previousMonth')}
+                        className={buttonClass('ghost', 'sm')}
+                    >
+                        <ChevronLeft className="size-4 rtl:rotate-180" aria-hidden />
+                    </Link>
+                    <h2 className="flex flex-col items-center text-sm">
+                        <span className="font-semibold">{monthName}</span>
+                        <span className="text-muted tabular-nums">{formatChf(total, locale)}</span>
+                    </h2>
+                    {next ? (
+                        <Link
+                            href={`${base}?month=${next}`}
+                            preserveScroll
+                            aria-label={t('expenses.nextMonth')}
+                            title={t('expenses.nextMonth')}
+                            className={buttonClass('ghost', 'sm')}
+                        >
+                            <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
+                        </Link>
+                    ) : (
+                        // Keeps the month name centered.
+                        <span className="w-10" />
+                    )}
+                </div>
 
-            {byMonth(expenses).map(([month, items]) => {
-                // Transfers move money between members; they aren't spending.
-                const total = items
-                    .filter((expense) => expense.kind === 'expense')
-                    .reduce((sum, expense) => sum + expense.amount, 0);
-
-                return (
-                    <section key={month} className="flex flex-col gap-1">
-                        <h2 className="flex justify-between px-1 text-sm text-muted">
-                            <span>{monthFormat.format(asDate(`${month}-01`))}</span>
-                            <span className="tabular-nums">{formatChf(total, locale)}</span>
-                        </h2>
-                        <ul className="flex flex-col divide-y divide-border rounded-lg bg-surface">
-                            {items.map((expense) => {
-                                const transfer = expense.kind === 'transfer';
-                                const Icon = transfer ? ArrowRightLeft : categoryIcon(expense.category);
-                                const canEdit = online && editable.includes(expense.id);
-                                const date = dayFormat.format(asDate(expense.spent_on));
-                                // Only worth mentioning when not everyone shares it.
-                                const sharedBy =
-                                    !transfer && expense.participants.length < members.length
-                                        ? expense.participants.map((participant) => nameOf(participant.id)).join(', ')
-                                        : null;
-
-                                return (
-                                    <li key={expense.id}>
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                transfer ? setTransferring({ transfer: expense }) : setEditing(expense)
-                                            }
-                                            disabled={!canEdit}
-                                            className="flex w-full items-center gap-3 px-3 py-2 text-start enabled:hover:bg-surface-muted disabled:cursor-default"
-                                        >
-                                            <span
-                                                className={`flex size-9 shrink-0 items-center justify-center rounded-full text-zinc-900 ${
-                                                    transfer ? 'bg-surface-muted' : 'bg-feature-expenses'
-                                                }`}
-                                            >
-                                                <Icon className="size-5" aria-hidden />
-                                            </span>
-                                            <div className="min-w-0 flex-1">
-                                                <p className="flex items-center gap-1" dir="auto">
-                                                    <span className="truncate">
-                                                        {transfer
-                                                            ? t('expenses.transfer.fromTo', {
-                                                                  from: nameOf(expense.paid_by),
-                                                                  to: nameOf(receiverOf(expense)),
-                                                              })
-                                                            : expense.title}
-                                                    </span>
-                                                    {expense.recurring_id && (
-                                                        <Repeat
-                                                            className="size-3 shrink-0 text-muted"
-                                                            aria-label={t('expenses.recurring.generated')}
-                                                        />
-                                                    )}
-                                                </p>
-                                                <p className="text-sm text-muted">
-                                                    {transfer
-                                                        ? `${t('expenses.transfer.title')} · ${date}`
-                                                        : t('expenses.paidByOn', {
-                                                              name: nameOf(expense.paid_by),
-                                                              date,
-                                                          })}
-                                                    {sharedBy && ` · ${t('expenses.onlyFor', { names: sharedBy })}`}
-                                                </p>
-                                            </div>
-                                            <span className={`tabular-nums ${transfer ? 'text-muted' : ''}`}>
-                                                {formatChf(expense.amount, locale)}
-                                            </span>
-                                        </button>
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                    </section>
-                );
-            })}
+                {expenses.length === 0 ? (
+                    <p className="px-1 text-muted">{t('expenses.emptyMonth')}</p>
+                ) : (
+                    <ul className="flex flex-col divide-y divide-border rounded-lg bg-surface">
+                        {expenses.map((expense) => (
+                            <ExpenseRow
+                                key={expense.id}
+                                expense={expense}
+                                members={members}
+                                canEdit={online && editable.includes(expense.id)}
+                                onOpen={() =>
+                                    expense.kind === 'transfer'
+                                        ? setTransferring({ transfer: expense })
+                                        : setEditing(expense)
+                                }
+                            />
+                        ))}
+                    </ul>
+                )}
+            </section>
 
             <ExpenseForm
                 editing={editing}

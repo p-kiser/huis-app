@@ -1,4 +1,4 @@
-use laravel::auth::Authenticated;
+use laravel::auth::{Auth, Authenticated};
 use laravel::hash::Password;
 use laravel::inertia::{self, Page, props};
 use laravel::model::update;
@@ -63,14 +63,11 @@ pub async fn update_name(
     Ok(redirect!(edit).with("status", "profile.nameSaved"))
 }
 
-pub async fn update_password(
-    Authenticated(mut user): Authenticated<User>,
-    Valid(input): Valid<PasswordInput>,
-) -> laravel::Result<Redirect> {
-    update!(user {
-        password: &input.password
-    })
-    .await?;
+/// `update_password` hashes and stores the password and keeps this device logged in.
+/// Every other session and "remember me" cookie (e.g. on a lost phone) is logged out on
+/// its next request: they carry a fingerprint of the old hash.
+pub async fn update_password(auth: Auth<User>, Valid(input): Valid<PasswordInput>) -> laravel::Result<Redirect> {
+    auth.update_password(&input.password).await?;
 
     Ok(redirect!(edit).with("status", "profile.passwordSaved"))
 }

@@ -7,9 +7,11 @@ use laravel::time::civil;
 use laravel::validation::{Field, RuleError, ValidationRule};
 use serde::Serialize;
 
-use crate::balances::{Entry, balances, settle};
+use crate::balances::{household_balances, settle};
 use crate::models::{Category, CreatorOrPayer, Expense, ExpenseKind, ExpensePolicy, Household, User};
 use crate::money::parse_chf;
+use crate::month::Month;
+use crate::recurrence;
 
 /// A member as the expense forms need it: for "paid by" and "who shares".
 #[derive(Serialize)]
@@ -85,50 +87,68 @@ pub struct TransferInput {
     pub spent_on: civil::Date,
 }
 
-/// The household's expenses, newest first. Membership is checked by `ensure_member`.
-pub async fn index(Authenticated(user): Authenticated<User>, household: Household) -> laravel::Result<Page> {
+/// `?month=2026-12`; missing or invalid means the current month.
+#[laravel::query]
+pub struct MonthQuery {
+    #[serde(default)]
+    pub month: Option<String>,
+}
+
+/// One month of the household's expenses, newest first, and the balance over all of
+/// them. Membership is checked by `ensure_member`.
+pub async fn index(
+    Authenticated(user): Authenticated<User>,
+    household: Household,
+    Query(query): Query<MonthQuery>,
+) -> laravel::Result<Page> {
+    let current = Month::of(recurrence::today()?);
+    let month = query.month.as_deref().and_then(Month::parse).unwrap_or(current);
+
+    // Only this month is loaded (the index on household_id, spent_on serves it).
     let expenses = Expense::query()
         .filter(Expense::household_id.eq(household.id))
+        .filter(Expense::spent_on.ge(month.first_day()))
+        .filter(Expense::spent_on.le(month.last_day()))
         .with(Expense::participants)
         .latest(Expense::spent_on)
         .latest(Expense::id)
         .get()
         .await?;
 
-    // Balances over everything, and the payments that would settle them.
-    let entries: Vec<Entry> = expenses
-        .iter()
-        .map(|expense| Entry {
-            paid_by: expense.paid_by,
-            amount: expense.amount,
-            parts: expense
-                .participants
-                .iter()
-                .map(|participant| (participant.id, participant.join.amount))
-                .collect(),
-        })
-        .collect();
-    let settlements = settle(&balances(&entries));
+    // The balance covers everything, computed by the database.
+    let settlements = settle(&household_balances(household.id).await?);
 
-    // Which entries the current user may change (see `Expense::editable_by`).
+    // Which entries the current user may change (see `CreatorOrPayer`).
     let editable: Vec<i64> = expenses
         .iter()
         .filter(|expense| expense.editable_by(&user))
         .map(|expense| expense.id)
         .collect();
 
-    let members = members_of(&household).await?;
-
     Ok(inertia::render(
         "Expenses/Index",
         props! {
+            month => month.to_string(),
+            previous => month.previous().to_string(),
+            // No paging into the future: nothing is there yet (recurring ones come when due).
+            next => (month < current).then(|| month.next().to_string()),
             expenses,
             editable,
             settlements,
-            members,
+            members => members_of(&household).await?,
             categories => Category::ALL.iter().map(|category| category.key()).collect::<Vec<_>>(),
         },
     ))
+}
+
+/// Back to the list, at the month of the entry that was just saved or deleted, so
+/// the user sees where it went (it may be in another month than the one shown).
+fn to_month(household: &Household, day: civil::Date) -> laravel::Result<Redirect> {
+    Ok(Redirect::to(format!(
+        "{}?month={}",
+        route!(index, household)?,
+        Month::of(day)
+    )))
 }
 
 pub async fn store(
@@ -157,7 +177,7 @@ pub async fn store(
     })
     .await?;
 
-    Ok(redirect!(index, &household))
+    to_month(&household, input.spent_on)
 }
 
 /// `{expense}` must belong to `{household}` (scope_bindings on the route).
@@ -190,7 +210,7 @@ pub async fn update(
     })
     .await?;
 
-    Ok(redirect!(index, &household))
+    to_month(&household, input.spent_on)
 }
 
 pub async fn store_transfer(
@@ -220,7 +240,7 @@ pub async fn store_transfer(
     })
     .await?;
 
-    Ok(redirect!(index, &household))
+    to_month(&household, input.spent_on)
 }
 
 /// `{expense}` must be a transfer of `{household}`.
@@ -251,7 +271,7 @@ pub async fn update_transfer(
     })
     .await?;
 
-    Ok(redirect!(index, &household))
+    to_month(&household, input.spent_on)
 }
 
 /// Expenses and transfers alike.
@@ -263,9 +283,10 @@ pub async fn destroy(
     user.authorize(ExpensePolicy::delete, &expense).await?;
 
     // The parts go with it (ON DELETE CASCADE).
+    let spent_on = expense.spent_on;
     expense.delete().await?;
 
-    Ok(redirect!(index, &household))
+    to_month(&household, spent_on)
 }
 
 /// Aborts with 422 unless every id is one of `members`. The forms only offer members,

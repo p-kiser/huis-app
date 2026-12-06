@@ -16,20 +16,27 @@ pub enum MoneyError {
     NoParticipants,
 }
 
-/// Parses an amount as people type it: `12`, `12.5`, `12.50`, `12,50`, `1'234.50`, `.50`.
-/// Thousands separators (`'`, `’`, spaces) are ignored; at most two decimals.
-pub fn parse_chf(input: &str) -> Result<i64, MoneyError> {
-    let cleaned: String = input
-        .trim()
-        .chars()
-        .filter(|c| !matches!(c, '\'' | '’' | ' ' | '\u{a0}' | '\u{202f}'))
-        .map(|c| if c == ',' { '.' } else { c })
-        .collect();
+/// Thousands separators people use: `1'234`, `1’234` (typographic), `1 234`.
+const THOUSANDS: [char; 5] = ['\'', '’', ' ', '\u{a0}', '\u{202f}'];
 
-    let (francs, rappen) = match cleaned.split_once('.') {
+/// Parses an amount as people type it: `12`, `12.5`, `12.50`, `12,50`, `1'234.50`, `.50`.
+/// Thousands separators are only accepted between groups of three digits, so a slip
+/// like `12 50` (meant: 12.50) is rejected instead of becoming CHF 1'250.
+pub fn parse_chf(input: &str) -> Result<i64, MoneyError> {
+    let normalized: String = input.trim().chars().map(|c| if c == ',' { '.' } else { c }).collect();
+
+    let (francs, rappen) = match normalized.split_once('.') {
         Some((francs, rappen)) => (francs, rappen),
-        None => (cleaned.as_str(), ""),
+        None => (normalized.as_str(), ""),
     };
+
+    // `1'234'567`: a first group of 1–3 digits, then groups of exactly three.
+    let groups: Vec<&str> = francs.split(THOUSANDS).collect();
+    if groups.len() > 1 && (!(1..=3).contains(&groups[0].len()) || groups[1..].iter().any(|group| group.len() != 3)) {
+        return Err(MoneyError::Invalid);
+    }
+    let francs = groups.concat();
+    let francs = francs.as_str();
 
     let digits = |s: &str| s.chars().all(|c| c.is_ascii_digit());
     if (francs.is_empty() && rappen.is_empty()) || !digits(francs) || !digits(rappen) || rappen.len() > 2 {
@@ -95,6 +102,7 @@ mod tests {
         assert_eq!(parse_chf(" 1'234.50 "), Ok(123_450));
         assert_eq!(parse_chf("1’234.05"), Ok(123_405));
         assert_eq!(parse_chf("1 234"), Ok(123_400));
+        assert_eq!(parse_chf("1'234'567"), Ok(123_456_700));
         assert_eq!(parse_chf(".50"), Ok(50));
         assert_eq!(parse_chf("12."), Ok(1200));
         assert_eq!(parse_chf("0.01"), Ok(1));
@@ -112,6 +120,14 @@ mod tests {
         assert_eq!(parse_chf("1000000.01"), Err(MoneyError::TooLarge));
         assert_eq!(parse_chf("99999999999999999999"), Err(MoneyError::TooLarge));
         assert_eq!(parse_chf("1000000"), Ok(MAX_AMOUNT));
+    }
+
+    #[test]
+    fn thousands_separators_only_between_groups_of_three() {
+        // A space instead of the decimal point must not make it a hundred times more.
+        for input in ["12 50", "1'23", "12'34.50", "'123", "1234'567", "1 234.5 0", "1.234'5"] {
+            assert_eq!(parse_chf(input), Err(MoneyError::Invalid), "{input:?}");
+        }
     }
 
     #[test]

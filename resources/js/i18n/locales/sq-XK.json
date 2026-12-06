@@ -131,7 +131,10 @@
             "confirmDelete": "Ta fshij vërtet? Shpenzimet e regjistruara mbeten.",
             "generated": "E përsëritur"
         },
-        "otherIn": "{{group}} · {{name}}"
+        "otherIn": "{{group}} · {{name}}",
+        "emptyMonth": "Nuk ka shpenzime këtë muaj.",
+        "previousMonth": "Muaji i kaluar",
+        "nextMonth": "Muaji tjetër"
     },
     "categoryGroups": {
         "utilities": "Shërbimet",
