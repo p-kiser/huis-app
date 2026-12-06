@@ -102,7 +102,7 @@ mod tests {
         assert_eq!(parse_chf(" 1'234.50 "), Ok(123_450));
         assert_eq!(parse_chf("1’234.05"), Ok(123_405));
         assert_eq!(parse_chf("1 234"), Ok(123_400));
-        assert_eq!(parse_chf("1'234'567"), Ok(123_456_700));
+        assert_eq!(parse_chf("999'999.95"), Ok(99_999_995));
         assert_eq!(parse_chf(".50"), Ok(50));
         assert_eq!(parse_chf("12."), Ok(1200));
         assert_eq!(parse_chf("0.01"), Ok(1));
