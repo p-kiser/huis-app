@@ -8,7 +8,7 @@ use laravel::time::civil;
 use crate::http::handlers::expenses::{Amount, members_of};
 use crate::models::{Category, Household, RecurringExpense, RecurringExpensePolicy, User};
 use crate::money::parse_chf;
-use crate::recurrence::Interval;
+use crate::recurrence::{self, Interval};
 
 /// Messages are translation keys (resources/js/i18n/locales); the frontend translates them.
 #[laravel::input]
@@ -92,7 +92,7 @@ pub async fn store(
         .await?;
 
         recurring.participants().sync(&participants).await?;
-        recurring.generate_due(today()?).await?;
+        recurring.generate_due(recurrence::today()?).await?;
 
         Ok(())
     })
@@ -125,7 +125,7 @@ pub async fn update(
         .await?;
 
         recurring.participants().sync(&participants).await?;
-        recurring.generate_due(today()?).await?;
+        recurring.generate_due(recurrence::today()?).await?;
 
         Ok(())
     })
@@ -145,11 +145,6 @@ pub async fn destroy(
     recurring.delete().await?;
 
     Ok(redirect!(index, &household))
-}
-
-/// Today in Switzerland: due dates are Swiss calendar days.
-fn today() -> laravel::Result<civil::Date> {
-    Ok(laravel::now().in_tz("Europe/Zurich")?.date())
 }
 
 /// The amount in Rappen and the participants, after checking that payer and

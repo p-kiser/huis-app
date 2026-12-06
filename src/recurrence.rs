@@ -1,6 +1,7 @@
 //! When recurring expenses are due. Pure date logic, easy to test.
 
 use laravel::prelude::*;
+use laravel::time::ToSpan;
 use laravel::time::civil::{self, Date};
 use serde::{Deserialize, Serialize};
 
@@ -10,6 +11,21 @@ pub enum Interval {
     #[default]
     Monthly,
     Yearly,
+}
+
+/// Due dates are calendar days in Switzerland, whatever the server's time zone.
+pub const TIME_ZONE: &str = "Europe/Zurich";
+
+/// Today in Switzerland.
+pub fn today() -> laravel::Result<Date> {
+    Ok(laravel::now().in_tz(TIME_ZONE)?.date())
+}
+
+/// How far back due expenses are created at most. A new template creates its due
+/// expenses right away, so without this limit a typo like 2006 instead of 2026 would
+/// create hundreds of them; with it, at most a year's worth (12 monthly ones).
+pub fn backfill_limit(today: Date) -> Date {
+    today.saturating_sub(1.year())
 }
 
 /// Safety net against endless loops (e.g. a start date far in the past): 100 years of months.

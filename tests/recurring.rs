@@ -1,6 +1,6 @@
 mod support;
 
-use app::models::{Household, RecurringExpense, User};
+use app::models::{Expense, Household, RecurringExpense, User};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::time::{ToSpan, civil};
@@ -226,6 +226,71 @@ async fn another_households_templates_are_not_found(app: Application) -> laravel
     }
 
     app.assert_model_exists(&template).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_start_date_long_ago_creates_at_most_a_year(app: Application) -> laravel::Result<()> {
+    let (household, user, _) = couple().await?;
+    // A typo: three years back instead of this year.
+    let long_ago = today()?.first_of_month().saturating_sub(3.years());
+
+    app.post(format!("/{}/expenses/recurring", household.slug))
+        .acting_as(&user)
+        .json(rent(&user, &[user.id], long_ago))
+        .await
+        .assert_redirect_to(format!("/{}/expenses/recurring", household.slug));
+
+    // The first of each month within the last year: 12, or 13 when today is the 1st.
+    let created = household.expenses().get().await?.len();
+    assert!((12..=13).contains(&created), "{created} expenses created");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_failing_template_does_not_stop_the_others(app: Application) -> laravel::Result<()> {
+    let (household, user, _) = couple().await?;
+
+    // Template A can't create its first expense: one already exists for that date
+    // (unique recurring_id + spent_on), so its run fails.
+    let broken = create!(RecurringExpense::factory() {
+        household: &household,
+        payer: &user,
+        creator: &user,
+        starts_on: two_months_ago()?,
+    })
+    .await?;
+    broken.participants().attach(&user).await?;
+    create!(Expense::factory() {
+        household: &household,
+        payer: &user,
+        creator: &user,
+        spent_on: two_months_ago()?,
+        recurring_id: Some(broken.id),
+    })
+    .await?;
+
+    // Template B is fine.
+    let working = create!(RecurringExpense::factory() {
+        household: &household,
+        payer: &user,
+        creator: &user,
+        starts_on: two_months_ago()?,
+    })
+    .await?;
+    working.participants().attach(&user).await?;
+
+    app.command("expenses:recurring").await.assert_failed();
+
+    // A created nothing (its transaction rolled back), B its three.
+    app.assert_database_count("expenses", 4).await;
+    app.assert_database_has(
+        "recurring_expenses",
+        json!({ "id": broken.id, "generated_until": null }),
+    )
+    .await;
 
     Ok(())
 }

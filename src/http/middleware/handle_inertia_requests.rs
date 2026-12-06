@@ -2,7 +2,7 @@ use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 use serde::Serialize;
 
-use crate::models::{Locale, Theme, User};
+use crate::models::{Household, Locale, Theme, User};
 
 pub struct HandleInertiaRequests;
 
@@ -37,6 +37,8 @@ impl inertia::Middleware for HandleInertiaRequests {
         let households: Vec<HouseholdLink> = match &user {
             Some(user) => user
                 .households()
+                .query()
+                .order_by(Household::name)
                 .get()
                 .await?
                 .into_iter()
