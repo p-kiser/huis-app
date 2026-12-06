@@ -3,8 +3,7 @@ use laravel::db;
 use laravel::model::{BelongsTo, BelongsToMany, Faker, IntoCreate, create, factory, model, update};
 use laravel::time::{Timestamp, ToSpan, civil};
 
-use crate::models::{Category, Expense, ExpenseKind, Household, User};
-use crate::money::split_equally;
+use crate::models::{Category, CreatorOrPayer, Expense, ExpenseKind, Household, User, creator_or_payer};
 use crate::recurrence::{Interval, backfill_limit, due_dates};
 
 /// A template for an expense that comes back every month or year (rent, subscriptions).
@@ -40,11 +39,6 @@ pub struct RecurringExpense {
 }
 
 impl RecurringExpense {
-    /// Same rule as for expenses: whoever recorded it, and whoever pays.
-    pub fn editable_by(&self, user: &User) -> bool {
-        self.created_by == user.id || self.paid_by == user.id
-    }
-
     /// Creates the expenses due up to `today` that weren't created yet, and returns how many.
     /// They belong to the template's creator, like an entry they recorded themselves.
     /// Each run continues after `generated_until`, so missed runs are caught up and deleted
@@ -59,11 +53,10 @@ impl RecurringExpense {
         };
 
         let participants = self.participants().get().await?;
-        let ids: Vec<i64> = participants.iter().map(|user| user.id).collect();
         // Nobody left to share it (e.g. all participants were removed): nothing to create.
-        let Ok(parts) = split_equally(self.amount, &ids, self.paid_by) else {
+        if participants.is_empty() {
             return Ok(0);
-        };
+        }
 
         db::transaction(async |_| {
             for date in &dates {
@@ -80,7 +73,7 @@ impl RecurringExpense {
                 })
                 .await?;
 
-                expense.save_parts(&participants, &parts).await?;
+                expense.split_between(&participants).await?;
             }
 
             update!(self {
@@ -96,24 +89,27 @@ impl RecurringExpense {
     }
 }
 
+impl CreatorOrPayer for RecurringExpense {
+    fn creator_id(&self) -> i64 {
+        self.created_by
+    }
+
+    fn payer_id(&self) -> i64 {
+        self.paid_by
+    }
+}
+
 pub struct RecurringExpensePolicy;
 
+/// Creator or payer, see `CreatorOrPayer`.
 #[policy]
 impl RecurringExpensePolicy {
     pub fn update(user: &User, recurring: &RecurringExpense) -> Access {
-        if recurring.editable_by(user) {
-            Access::allow()
-        } else {
-            Access::deny("errors.expense.notYours")
-        }
+        creator_or_payer(user, recurring)
     }
 
     pub fn delete(user: &User, recurring: &RecurringExpense) -> Access {
-        if recurring.editable_by(user) {
-            Access::allow()
-        } else {
-            Access::deny("errors.expense.notYours")
-        }
+        creator_or_payer(user, recurring)
     }
 }
 
