@@ -131,7 +131,10 @@
             "confirmDelete": "أكيد بدك تمحي؟ المصاريف يلّي انسجّلت بتضل.",
             "generated": "متكرر"
         },
-        "otherIn": "{{group}} · {{name}}"
+        "otherIn": "{{group}} · {{name}}",
+        "emptyMonth": "ما في مصاريف بهالشهر.",
+        "previousMonth": "الشهر الماضي",
+        "nextMonth": "الشهر الجاي"
     },
     "categoryGroups": {
         "utilities": "الخدمات",

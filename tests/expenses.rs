@@ -97,7 +97,7 @@ async fn an_expense_is_split_between_the_participants(app: Application) -> larav
             "participants": [user.id, partner.id],
         }))
         .await
-        .assert_redirect_to(format!("/{}/expenses", household.slug));
+        .assert_redirect_contains(&format!("/{}/expenses?month=", household.slug));
 
     app.assert_database_has(
         "expenses",
@@ -136,7 +136,7 @@ async fn a_single_participant_owes_everything(app: Application) -> laravel::Resu
             "participants": [partner.id],
         }))
         .await
-        .assert_redirect_to(format!("/{}/expenses", household.slug));
+        .assert_redirect_contains(&format!("/{}/expenses?month=", household.slug));
 
     app.assert_database_count("expense_parts", 1).await;
     app.assert_database_has("expense_parts", json!({ "user_id": partner.id, "amount": 8900 }))
@@ -247,7 +247,7 @@ async fn the_creator_can_change_an_expense(app: Application) -> laravel::Result<
         .acting_as(&user)
         .json(changed(&user, &[user.id, partner.id]))
         .await
-        .assert_redirect_to(format!("/{}/expenses", household.slug));
+        .assert_redirect_contains(&format!("/{}/expenses?month=", household.slug));
 
     app.assert_database_has(
         "expenses",
@@ -277,7 +277,7 @@ async fn changing_the_participants_replaces_the_parts(app: Application) -> larav
         .acting_as(&user)
         .json(changed(&user, &[partner.id]))
         .await
-        .assert_redirect_to(format!("/{}/expenses", household.slug));
+        .assert_redirect_contains(&format!("/{}/expenses?month=", household.slug));
 
     app.assert_database_count("expense_parts", 1).await;
     app.assert_database_has(
@@ -304,12 +304,12 @@ async fn the_payer_can_change_and_delete_an_expense(app: Application) -> laravel
         .acting_as(&user)
         .json(changed(&user, &[user.id]))
         .await
-        .assert_redirect_to(format!("/{}/expenses", household.slug));
+        .assert_redirect_contains(&format!("/{}/expenses?month=", household.slug));
 
     app.delete(format!("/{}/expenses/{}", household.slug, expense.id))
         .acting_as(&user)
         .await
-        .assert_redirect_to(format!("/{}/expenses", household.slug));
+        .assert_redirect_contains(&format!("/{}/expenses?month=", household.slug));
 
     app.assert_model_missing(&expense).await;
     app.assert_database_empty("expense_parts").await;
@@ -440,7 +440,7 @@ async fn a_transfer_settles_the_balance(app: Application) -> laravel::Result<()>
         .acting_as(&partner)
         .json(transfer(&partner, &user, "15"))
         .await
-        .assert_redirect_to(format!("/{}/expenses", household.slug));
+        .assert_redirect_contains(&format!("/{}/expenses?month=", household.slug));
 
     app.assert_database_has(
         "expenses",
@@ -518,7 +518,7 @@ async fn a_transfer_can_be_changed_but_not_as_an_expense(app: Application) -> la
         .acting_as(&user)
         .json(transfer(&user, &partner, "12.50"))
         .await
-        .assert_redirect_to(format!("/{}/expenses", household.slug));
+        .assert_redirect_contains(&format!("/{}/expenses?month=", household.slug));
     app.assert_database_has("expense_parts", json!({ "user_id": partner.id, "amount": 1250 }))
         .await;
 
@@ -528,6 +528,88 @@ async fn a_transfer_can_be_changed_but_not_as_an_expense(app: Application) -> la
         .json(changed(&user, &[user.id, partner.id]))
         .await
         .assert_not_found();
+
+    Ok(())
+}
+
+// --- One month per page ----------------------------------------------------------
+
+#[laravel::test]
+async fn the_page_shows_one_month_and_the_balance_over_all(app: Application) -> laravel::Result<()> {
+    let (household, user, partner) = couple().await?;
+
+    // One in March, one in April; the user paid both, shared in two.
+    for (title, day) in [("Miete März", "2026-03-01"), ("Miete April", "2026-04-01")] {
+        app.post(format!("/{}/expenses", household.slug))
+            .acting_as(&user)
+            .json(json!({
+                "title": title,
+                "amount": "100",
+                "spent_on": day,
+                "category": "home.rent",
+                "paid_by": user.id,
+                "participants": [user.id, partner.id],
+            }))
+            .await
+            .assert_redirect_contains(&format!("/{}/expenses?month={}", household.slug, &day[..7]));
+    }
+
+    app.get(format!("/{}/expenses?month=2026-03", household.slug))
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("month", "2026-03")
+        .equals("previous", "2026-02")
+        .equals("next", "2026-04")
+        .has_count("expenses", 1)
+        .equals("expenses.0.title", "Miete März")
+        // The balance covers both months: 2 × CHF 50.
+        .equals("settlements.0.amount", 10_000);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn without_a_valid_month_the_current_one_is_shown(app: Application) -> laravel::Result<()> {
+    let (household, user, _) = couple().await?;
+    let current = app::month::Month::of(app::recurrence::today()?).to_string();
+
+    for query in ["", "?month=2026-13", "?month=nonsense"] {
+        app.get(format!("/{}/expenses{query}", household.slug))
+            .acting_as(&user)
+            .await
+            .assert_inertia()
+            .equals("month", current.as_str())
+            // Nothing to page to after the current month.
+            .equals("next", serde_json::Value::Null);
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_receiver_cannot_change_a_transfer(app: Application) -> laravel::Result<()> {
+    let (household, user, partner) = couple().await?;
+
+    // Recorded and paid by the user, received by the partner.
+    app.post(format!("/{}/transfers", household.slug))
+        .acting_as(&user)
+        .json(transfer(&user, &partner, "10"))
+        .await;
+    let created = household.expenses().first().await?.expect("created");
+
+    app.put(format!("/{}/transfers/{}", household.slug, created.id))
+        .acting_as(&partner)
+        .json(transfer(&user, &partner, "1"))
+        .await
+        .assert_status(403);
+    app.delete(format!("/{}/expenses/{}", household.slug, created.id))
+        .acting_as(&partner)
+        .await
+        .assert_status(403);
+
+    app.assert_database_has("expenses", json!({ "id": created.id, "amount": 1000 }))
+        .await;
 
     Ok(())
 }

@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::models::{CreatorOrPayer, Household, User, creator_or_payer};
 use crate::money::split_equally;
+use crate::recurrence;
 
 /// An expense or a settle-up payment between members.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize, Enum)]
@@ -217,7 +218,8 @@ impl ExpenseFactory {
             household: Household::factory(),
             title: fake.word(),
             amount: fake.number(100..=20_000),
-            spent_on: civil::date(2026, 12, 1),
+            // Today, so it shows up on the expenses page's default month.
+            spent_on: recurrence::today().expect("the time zone is known"),
             category: Some(Category::FoodGroceries),
             payer: User::factory(),
             creator: User::factory(),

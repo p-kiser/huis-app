@@ -41,16 +41,6 @@ export interface Settlement {
     amount: number;
 }
 
-/** Expenses grouped by month (`YYYY-MM`), keeping the server's order (newest first). */
-export function byMonth(expenses: Expense[]): [string, Expense[]][] {
-    const months = new Map<string, Expense[]>();
-    for (const expense of expenses) {
-        const month = expense.spent_on.slice(0, 7);
-        months.set(month, [...(months.get(month) ?? []), expense]);
-    }
-    return [...months];
-}
-
 /** A transfer's receiver: its only participant. */
 export function receiverOf(transfer: Expense): number {
     return transfer.participants[0]?.id ?? 0;

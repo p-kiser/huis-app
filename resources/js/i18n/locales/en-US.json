@@ -131,7 +131,10 @@
             "confirmDelete": "Really delete? Expenses already recorded stay.",
             "generated": "Recurring"
         },
-        "otherIn": "{{group}} · {{name}}"
+        "otherIn": "{{group}} · {{name}}",
+        "emptyMonth": "No expenses this month.",
+        "previousMonth": "Previous month",
+        "nextMonth": "Next month"
     },
     "categoryGroups": {
         "utilities": "Utilities",
