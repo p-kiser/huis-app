@@ -11,8 +11,9 @@ use crate::models::{Household, Membership};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "lowercase")]
 pub enum Theme {
-    Rosa,
     Hell,
+    /// Formerly "rosa" (renamed by a migration).
+    Fancy,
     Dunkel,
 }
 

@@ -31,8 +31,8 @@
         "passwordSaved": "Fjalëkalimi u ndryshua."
     },
     "themes": {
-        "rosa": "Rozë",
         "hell": "E çelët",
+        "fancy": "Fancy",
         "dunkel": "E errët"
     },
     "auth": {

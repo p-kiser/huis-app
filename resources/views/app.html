@@ -3,22 +3,35 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="theme-color" content="#f8cdea">
+        <meta name="theme-color" content="#fafafa">
         <link rel="manifest" href="/manifest.webmanifest">
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
         <meta name="apple-mobile-web-app-title" content="huis">
 
         <script>
-            // Apply the chosen theme before the first paint, so the page never flashes
-            // in the default theme. Inline and tiny on purpose; see lib/theme.ts.
+            // Apply the chosen theme and the page's feature color before the first paint, so
+            // the page never flashes in the wrong colors. Inline and tiny on purpose; see
+            // lib/theme.ts and lib/feature.ts.
             try {
-                const theme = localStorage.getItem('huis-theme');
-                const colors = { rosa: '#f8cdea', hell: '#fafafa', dunkel: '#18181b' };
-                if (theme in colors) {
-                    document.documentElement.dataset.theme = theme;
-                    document.querySelector('meta[name="theme-color"]').content = colors[theme];
+                const html = document.documentElement;
+                const feature = location.pathname.split('/')[2];
+                if (['lists', 'notes', 'expenses'].includes(feature)) {
+                    html.dataset.feature = feature;
                 }
+                let theme = localStorage.getItem('huis-theme');
+                // "Rosa" was renamed to "Fancy".
+                if (theme === 'rosa') {
+                    theme = 'fancy';
+                    localStorage.setItem('huis-theme', theme);
+                }
+                if (['hell', 'fancy', 'dunkel'].includes(theme)) {
+                    html.dataset.theme = theme;
+                }
+                // The background per theme (and per feature in Fancy), as in app.css.
+                const fancy = { lists: '#f8cdea', notes: '#fdf3b0', expenses: '#d3f0de' };
+                document.querySelector('meta[name="theme-color"]').content =
+                    theme === 'fancy' ? (fancy[feature] ?? fancy.lists) : theme === 'dunkel' ? '#18181b' : '#fafafa';
             } catch {}
         </script>
 
