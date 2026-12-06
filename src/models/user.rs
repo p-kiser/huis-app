@@ -33,10 +33,15 @@ pub enum Locale {
 
 #[model]
 #[derive(Authenticatable)]
+/// Serialized (e.g. as a participant of an expense) only with id and name: the other
+/// columns are nobody else's business. The logged-in user's own data reaches the
+/// frontend through `HandleInertiaRequests` (CurrentUser).
 pub struct User {
     pub id: i64,
     pub name: String,
+    #[serde(skip_serializing)]
     pub email: String,
+    #[serde(skip_serializing)]
     pub email_verified_at: Option<Timestamp>,
     #[serde(skip)]
     pub password: PasswordHash,
@@ -44,11 +49,15 @@ pub struct User {
     pub remember_token: Option<RememberToken>,
     /// Chosen theme; `None` until the user picks one.
     #[default]
+    #[serde(skip_serializing)]
     pub theme: Option<Theme>,
     /// Chosen language; `None` until the user picks one.
     #[default]
+    #[serde(skip_serializing)]
     pub locale: Option<Locale>,
+    #[serde(skip_serializing)]
     pub created_at: Timestamp,
+    #[serde(skip_serializing)]
     pub updated_at: Timestamp,
 
     #[belongs_to_many]
