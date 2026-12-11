@@ -1,13 +1,13 @@
 # huis
 
-Household web app: shopping list, recipes, notes. A personal learning project built with [Laravel Rust](https://laravel.com/blog/introducing-laravel-for-rust) (beta).
+Household web app: shopping lists, notes and shared expenses. A personal learning project built with [Laravel Rust](https://laravel.com/blog/introducing-laravel-for-rust) (beta).
 
 ## Stack
 
 - **Backend:** Laravel Rust (Axum + Tokio), compiled into a single binary
 - **Frontend:** Inertia + React + TypeScript + Tailwind, PWA
 - **Database:** PostgreSQL
-- **Offline:** read-only. The shopping list stays viewable during short outages (service worker cache)
+- **Offline:** read-only. Shopping lists and notes stay viewable during short outages (service worker cache)
 
 Infrastructure (VPS, DNS, reverse proxy, backups) lives in a separate repo.
 
@@ -39,7 +39,7 @@ DATABASE_URL=postgres://huis:huis@127.0.0.1:5432/huis
 
 ## Households and users
 
-Everything (lists, later notes, recipes, ...) belongs to a household, at `/<household>/...`.
+Everything (lists, notes, expenses) belongs to a household, at `/<household>/...`.
 A user can be in several households. There is no sign-up page; households and users are created on the command line:
 
 ```bash
