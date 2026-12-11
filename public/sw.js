@@ -6,6 +6,11 @@
 //   navigation), so both are cached separately.
 // - Start page (/): network first; offline, redirect to a cached list page.
 // - Everything else (POST/DELETE, other routes, other origins) goes straight to the network.
+//
+// Cached pages hold personal data and aren't kept per user. So they go whenever the server shows
+// the login page: after logout (the app also clears them then), an expired session, or a logout
+// by a password change on another device. Otherwise the next person on a shared device would see
+// them offline.
 
 const VERSION = 'v2'; // bump to drop old caches (v1 cached the old /items URLs)
 const ASSETS = `assets-${VERSION}`;
@@ -46,8 +51,23 @@ self.addEventListener('fetch', (event) => {
         event.respondWith(networkFirst(request, cacheName));
     } else if (url.pathname === '/' && request.mode === 'navigate') {
         event.respondWith(startPage(request));
+    } else if (url.pathname === '/login') {
+        event.respondWith(watchForLogin(fetch(request)));
     }
 });
+
+/** Clears the cached pages if `response` is the login page, i.e. nobody is logged in. */
+async function watchForLogin(pending) {
+    const response = await pending;
+    if (response.ok && new URL(response.url).pathname === '/login') {
+        await clearPages();
+    }
+    return response;
+}
+
+async function clearPages() {
+    await Promise.all([caches.delete(PAGES_HTML), caches.delete(PAGES_INERTIA)]);
+}
 
 /**
  * The installed app starts at "/", which the server redirects to the household's list.
@@ -55,7 +75,7 @@ self.addEventListener('fetch', (event) => {
  */
 async function startPage(request) {
     try {
-        return await fetchWithTimeout(request, NETWORK_TIMEOUT_MS);
+        return await watchForLogin(fetchWithTimeout(request, NETWORK_TIMEOUT_MS));
     } catch {
         const cache = await caches.open(PAGES_HTML);
         const keys = await cache.keys();
@@ -103,7 +123,7 @@ async function networkFirst(request, cacheName) {
     const cache = await caches.open(cacheName);
 
     try {
-        const response = await fetchWithTimeout(request, NETWORK_TIMEOUT_MS);
+        const response = await watchForLogin(fetchWithTimeout(request, NETWORK_TIMEOUT_MS));
         if (isCacheable(response)) {
             await cache.put(request, response.clone());
         }
