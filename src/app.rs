@@ -1,7 +1,7 @@
 use laravel::foundation::ApplicationBuilder;
 use laravel::{Application, inertia, model};
 
-use crate::http::middleware::HandleInertiaRequests;
+use crate::http::middleware::{HandleInertiaRequests, content_security_policy};
 use crate::models::User;
 use crate::routes;
 
@@ -23,6 +23,7 @@ pub fn configure() -> ApplicationBuilder {
             middleware.trust_proxies(["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]);
 
             middleware.web(|web| {
+                web.append(content_security_policy);
                 web.append(inertia::middleware(HandleInertiaRequests));
             });
         })

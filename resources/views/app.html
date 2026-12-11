@@ -8,8 +8,10 @@
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
         <meta name="apple-mobile-web-app-title" content="huis">
+        {# The CSP nonce for scripts that add tags later: Vite (preloads, page CSS) and Inertia (progress bar). #}
+        <meta property="csp-nonce" nonce="{{ csp_nonce() }}">
 
-        <script>
+        <script nonce="{{ csp_nonce() }}">
             // Apply the chosen theme and the page's feature color before the first paint, so
             // the page never flashes in the wrong colors. Inline and tiny on purpose; see
             // lib/theme.ts and lib/feature.ts.
