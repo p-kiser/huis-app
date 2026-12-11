@@ -180,7 +180,7 @@ pub async fn store(
     to_month(&household, input.spent_on)
 }
 
-/// `{expense}` must belong to `{household}` (scope_bindings on the route).
+/// `{expense}` must belong to `{household}` (scope_bindings on the route group).
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     household: Household,

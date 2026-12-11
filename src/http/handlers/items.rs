@@ -4,7 +4,7 @@ use laravel::prelude::*;
 use crate::http::handlers::lists;
 use crate::models::{Household, Item, ItemPolicy, User};
 
-/// Removes a bought item. The route uses `scope_bindings`, so `{item}` must
+/// Removes a bought item. The route group uses `scope_bindings`, so `{item}` must
 /// belong to `{household}`; items of other households are "not found".
 pub async fn destroy(
     Authenticated(user): Authenticated<User>,

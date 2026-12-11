@@ -219,6 +219,12 @@ async fn another_households_templates_are_not_found(app: Application) -> laravel
         .assert_not_found();
 
     for slug in [&other.slug, &household.slug] {
+        app.put(format!("/{}/expenses/recurring/{}", slug, template.id))
+            .acting_as(&user)
+            .json(rent(&user, &[user.id], today()?))
+            .await
+            .assert_not_found();
+
         app.delete(format!("/{}/expenses/recurring/{}", slug, template.id))
             .acting_as(&user)
             .await

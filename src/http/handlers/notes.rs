@@ -40,7 +40,7 @@ pub async fn store(household: Household, Valid(input): Valid<NoteInput>) -> lara
     Ok(redirect!(index, &household))
 }
 
-/// `{note}` must belong to `{household}` (scope_bindings on the route).
+/// `{note}` must belong to `{household}` (scope_bindings on the route group).
 pub async fn update(household: Household, mut note: Note, Valid(input): Valid<NoteInput>) -> laravel::Result<Redirect> {
     update!(note { ..input }).await?;
 
