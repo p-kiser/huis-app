@@ -5,6 +5,7 @@ mod console;
 pub mod http;
 pub mod models;
 pub mod money;
+pub mod monitoring;
 pub mod month;
 pub mod recurrence;
 pub mod routes;
