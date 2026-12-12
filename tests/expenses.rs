@@ -39,6 +39,19 @@ async fn an_expense_is_stored_with_its_parts(_app: Application) -> laravel::Resu
     Ok(())
 }
 
+#[laravel::test]
+async fn splitting_between_nobody_is_a_server_error(_app: Application) -> laravel::Result<()> {
+    let expense = Expense::factory().create().await?;
+
+    let error = expense.split_between(&[]).await.expect_err("nobody to split between");
+
+    // A bug in the caller, not bad input: a logged 500, not a 422 for the user to fix.
+    assert_eq!(error.status(), 500);
+    assert!(error.to_string().contains("participant"), "{error}");
+
+    Ok(())
+}
+
 // --- HTTP ---------------------------------------------------------------------
 
 /// A household with two members; the first is the one acting.
