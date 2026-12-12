@@ -60,6 +60,20 @@ For local development, `laravel db:seed` adds a test user: `test@example.com` / 
 
 See [AGENTS.md](AGENTS.md) for project layout, commands and conventions. Framework docs for the installed version ship with the `laravel-rust` crate (see `.agents/skills/`).
 
+### Migrations stay compatible with the previous release
+
+A deploy runs the new migrations while the previous release still serves requests, and a
+rollback (`make rollback` in infra) runs the previous release against the migrated database:
+migrations only go forward. So every migration must work with both the old and the new code.
+
+- **Add, don't change:** new columns are nullable or have a default; new tables are fine.
+- **Breaking changes take two releases:** add the new shape and fill it, switch the code,
+  then remove or tighten in a later release. Example: `household_id` on items was added as
+  nullable and filled (`2026_12_05_110000`), and made `NOT NULL` one release later
+  (`2026_12_05_120000`), which first fills the rows the old release wrote in between.
+- **Never in one release:** dropping or renaming a column or table the previous release still
+  uses, or adding `NOT NULL` to a column it doesn't fill.
+
 ## Credits
 
 App icon: [Lucide](https://lucide.dev) `house-heart` (ISC license).
