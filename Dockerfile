@@ -3,7 +3,7 @@
 # ----------------------------------------------------------------------------
 # 1. Frontend: build the Vite assets into public/build
 # ----------------------------------------------------------------------------
-FROM node:24-slim AS frontend
+FROM node:25-slim AS frontend
 WORKDIR /app
 
 COPY package.json package-lock.json ./
