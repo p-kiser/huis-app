@@ -4,6 +4,13 @@ on:
     push:
         branches: [master]
     pull_request:
+    # Weekly refresh: the same commit, rebuilt on fresh base images (Debian security
+    # patches) and deployed, after the tests passed. Monday 04:00 UTC = 05:00 or 06:00 in
+    # Switzerland: after the nightly job and the backup, before Dependabot's PRs.
+    schedule:
+        - cron: '0 4 * * 1'
+    # The same refresh by hand (Actions → CI → Run workflow), on master only.
+    workflow_dispatch:
 
 permissions:
     contents: read
@@ -81,17 +88,34 @@ jobs:
             - name: Build assets
               run: npm run build
 
-    # Builds the production image and pushes it to GitHub Container Registry,
-    # but only for pushes to master and only after tests and lint passed.
+    # Builds the production image and pushes it to GitHub Container Registry, for master
+    # only (a push or a refresh) and only after tests and lint passed.
+    #
+    # A push is tagged sha-<commit>. A refresh rebuilds the same commit, so it gets its own
+    # tag, sha-<commit>-<date>: a tag never changes its image, and rolling back to a tag
+    # gives exactly what ran before. A refresh also builds without cache, so the apt step
+    # in the Dockerfile fetches current packages even if the base image didn't change.
     image:
         name: Image
         needs: [rust, frontend]
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
         runs-on: ubuntu-latest
         permissions:
             contents: read
             packages: write
+        outputs:
+            tag: ${{ steps.tag.outputs.tag }}
         steps:
+            - id: tag
+              env:
+                  EVENT: ${{ github.event_name }}
+              run: |
+                  if [ "$EVENT" = push ]; then
+                      echo "tag=sha-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+                  else
+                      echo "tag=sha-${GITHUB_SHA}-$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+                  fi
+
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
             - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -107,7 +131,7 @@ jobs:
               with:
                   images: ghcr.io/${{ github.repository }}
                   tags: |
-                      type=sha,format=long
+                      type=raw,value=${{ steps.tag.outputs.tag }}
                       type=raw,value=latest
 
             - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -119,13 +143,16 @@ jobs:
                   labels: ${{ steps.meta.outputs.labels }}
                   cache-from: type=gha
                   cache-to: type=gha,mode=max
+                  # A refresh: newest base images, every layer built again.
+                  pull: ${{ github.event_name != 'push' }}
+                  no-cache: ${{ github.event_name != 'push' }}
 
-    # Deploys exactly the image built above (sha-<commit>) to the server.
+    # Deploys exactly the image built above (its tag) to the server.
     # The SSH key can only run huis-deploy there (see huis-infra, "Automatic deployment").
     deploy:
         name: Deploy
         needs: [image]
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
         runs-on: ubuntu-latest
         # Secrets live in the "production" environment; GitHub also lists every deployment there.
         environment:
@@ -138,11 +165,12 @@ jobs:
         permissions:
             contents: read
         steps:
-            - name: Deploy sha-${{ github.sha }}
+            - name: Deploy ${{ needs.image.outputs.tag }}
               env:
                   SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
                   KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
                   HOST: ${{ secrets.DEPLOY_HOST }}
+                  TAG: ${{ needs.image.outputs.tag }}
               run: |
                   install -m 700 -d ~/.ssh
                   printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy
@@ -150,4 +178,4 @@ jobs:
                   # Pinned host key: connect only to our server, never trust on first use.
                   printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
                   ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-                      "deploy@${HOST}" "sha-${GITHUB_SHA}"
+                      "deploy@${HOST}" "${TAG}"
