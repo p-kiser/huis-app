@@ -1,0 +1,73 @@
+# Dependency updates. Merging into master deploys, so updates come grouped (one PR per
+# ecosystem for minor and patch versions; majors on their own) once a week.
+#
+# cooldown: a new version is proposed only when it's 5 days old. Hijacked releases
+# (a stolen maintainer account publishing malware) are usually found and pulled within
+# days. Security updates ignore the cooldown and the schedule: they come right away
+# (Settings → Code security → Dependabot security updates).
+version: 2
+
+updates:
+    - package-ecosystem: cargo
+      directory: /
+      schedule:
+          interval: weekly
+          day: monday
+          time: '06:00'
+          timezone: Europe/Zurich
+      cooldown:
+          default-days: 5
+      groups:
+          cargo:
+              update-types: [minor, patch]
+      commit-message:
+          prefix: build
+          include: scope
+
+    - package-ecosystem: npm
+      directory: /
+      schedule:
+          interval: weekly
+          day: monday
+          time: '06:00'
+          timezone: Europe/Zurich
+      cooldown:
+          default-days: 5
+      groups:
+          npm:
+              update-types: [minor, patch]
+      commit-message:
+          prefix: build
+          include: scope
+
+    # The actions in .github/workflows, pinned to commits.
+    - package-ecosystem: github-actions
+      directory: /
+      schedule:
+          interval: weekly
+          day: monday
+          time: '06:00'
+          timezone: Europe/Zurich
+      cooldown:
+          default-days: 5
+      groups:
+          actions:
+              update-types: [minor, patch]
+      commit-message:
+          prefix: ci
+          include: scope
+
+    # Base images in the Dockerfile (node, rust, debian). Their tags float (`trixie-slim`),
+    # so this mostly proposes new major versions, such as the next Node LTS.
+    - package-ecosystem: docker
+      directory: /
+      schedule:
+          interval: weekly
+          day: monday
+          time: '06:00'
+          timezone: Europe/Zurich
+      cooldown:
+          default-days: 5
+      commit-message:
+          prefix: build
+          include: scope
