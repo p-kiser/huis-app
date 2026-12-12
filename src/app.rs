@@ -5,6 +5,10 @@ use crate::http::middleware::{HandleInertiaRequests, content_security_policy};
 use crate::models::User;
 use crate::routes;
 
+/// The health check: the deploy script (huis-deploy in infra) waits for it.
+/// Not in the route table, so the reserved-slugs test reads it from here.
+pub const HEALTH_CHECK: &str = "/up";
+
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
         .with_migrations(laravel::db::migrations!("database/migrations"))
@@ -13,7 +17,7 @@ pub fn configure() -> ApplicationBuilder {
             auth.session::<model::Users<User>>();
         })
         .with_routing(|routing, _| {
-            routing.web(routes::web::routes).health("/up");
+            routing.web(routes::web::routes).health(HEALTH_CHECK);
         })
         .with_middleware(|middleware, _| {
             // In production, Caddy terminates HTTPS and forwards requests over the
