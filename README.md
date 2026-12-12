@@ -56,6 +56,13 @@ cd /srv/huis && docker compose exec app /app/huis-app user:create --household su
 
 For local development, `laravel db:seed` adds a test user: `test@example.com` / `password` (add it to a household with `household:add-user`).
 
+## Documentation
+
+- [Architecture](docs/architecture.md): stack, request flow, code layout, production setup
+- [Multi-tenancy](docs/multi-tenancy.md): households in the URL and how their data stays separate
+- [Expenses](docs/expenses.md): money in Rappen, splitting, balances, recurring expenses
+- [Security](docs/security.md): accounts, isolation, browser and server hardening
+
 ## Development
 
 See [AGENTS.md](AGENTS.md) for project layout, commands and conventions. Framework docs for the installed version ship with the `laravel-rust` crate (see `.agents/skills/`).
