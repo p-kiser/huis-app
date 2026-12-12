@@ -26,6 +26,15 @@ updates:
 
     - package-ecosystem: npm
       directory: /
+      ignore:
+          # vite-plus needs its matching core, which package.json pulls in through the `vite`
+          # alias (`npm:@voidzero-dev/vite-plus-core@…`, twice). Dependabot doesn't update
+          # that alias, so its PRs always fail: update both by hand (`vp migrate`, `vp install`).
+          - dependency-name: vite-plus
+          # The types follow the Node version the frontend is built with (Dockerfile, CI):
+          # a new major comes with the next Node LTS, by hand.
+          - dependency-name: '@types/node'
+            update-types: ['version-update:semver-major']
       schedule:
           interval: weekly
           day: monday
@@ -57,10 +66,15 @@ updates:
           prefix: ci
           include: scope
 
-    # Base images in the Dockerfile (node, rust, debian). Their tags float (`trixie-slim`),
-    # so this mostly proposes new major versions, such as the next Node LTS.
+    # Base images in the Dockerfile (node, rust, debian). Their tags float (`trixie-slim`);
+    # the weekly refresh in ci.yml keeps them current.
     - package-ecosystem: docker
       directory: /
+      ignore:
+          # Node majors: only the even ones become LTS (odd ones live a few months), so the
+          # move to the next LTS is done by hand, together with CI, README and @types/node.
+          - dependency-name: node
+            update-types: ['version-update:semver-major']
       schedule:
           interval: weekly
           day: monday
