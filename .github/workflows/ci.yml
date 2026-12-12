@@ -2,11 +2,21 @@ name: CI
 
 on:
     push:
-        branches: [main, master, 0.x]
+        branches: [master]
     pull_request:
+    # Weekly refresh: the same commit, rebuilt on fresh base images (Debian security
+    # patches) and deployed, after the tests passed. Monday 04:00 UTC = 05:00 or 06:00 in
+    # Switzerland: after the nightly job and the backup, before Dependabot's PRs.
+    schedule:
+        - cron: '0 4 * * 1'
+    # The same refresh by hand (Actions → CI → Run workflow), on master only.
+    workflow_dispatch:
 
 permissions:
     contents: read
+
+# Third-party actions are pinned to a commit (a tag can be moved to other code later);
+# the comment names the version, and Dependabot updates both (.github/dependabot.yml).
 
 concurrency:
     group: ${{ github.workflow }}-${{ github.ref }}
@@ -36,16 +46,16 @@ jobs:
             CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
             DATABASE_URL: postgres://postgres:password@127.0.0.1:5432/laravel
         steps:
-            - uses: actions/checkout@v7
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-            - uses: dtolnay/rust-toolchain@stable
-              with:
-                  components: rustfmt, clippy
+            # rustup comes with the runner: no third-party action needed for the toolchain.
+            - name: Install Rust
+              run: rustup toolchain install stable --profile minimal --component rustfmt,clippy && rustup default stable
 
             - name: Check formatting
               run: cargo fmt --check
 
-            - uses: Swatinem/rust-cache@v2
+            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
               with:
                   cache-on-failure: true
 
@@ -59,9 +69,9 @@ jobs:
         name: Frontend
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v7
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-            - uses: actions/setup-node@v7
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
                   node-version: 24
                   cache: npm
@@ -78,36 +88,53 @@ jobs:
             - name: Build assets
               run: npm run build
 
-    # Builds the production image and pushes it to GitHub Container Registry,
-    # but only for pushes to master and only after tests and lint passed.
+    # Builds the production image and pushes it to GitHub Container Registry, for master
+    # only (a push or a refresh) and only after tests and lint passed.
+    #
+    # A push is tagged sha-<commit>. A refresh rebuilds the same commit, so it gets its own
+    # tag, sha-<commit>-<date>: a tag never changes its image, and rolling back to a tag
+    # gives exactly what ran before. A refresh also builds without cache, so the apt step
+    # in the Dockerfile fetches current packages even if the base image didn't change.
     image:
         name: Image
         needs: [rust, frontend]
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
         runs-on: ubuntu-latest
         permissions:
             contents: read
             packages: write
+        outputs:
+            tag: ${{ steps.tag.outputs.tag }}
         steps:
-            - uses: actions/checkout@v7
+            - id: tag
+              env:
+                  EVENT: ${{ github.event_name }}
+              run: |
+                  if [ "$EVENT" = push ]; then
+                      echo "tag=sha-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+                  else
+                      echo "tag=sha-${GITHUB_SHA}-$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+                  fi
 
-            - uses: docker/setup-buildx-action@v4
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-            - uses: docker/login-action@v4
+            - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+            - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
               with:
                   registry: ghcr.io
                   username: ${{ github.actor }}
                   password: ${{ secrets.GITHUB_TOKEN }}
 
             - id: meta
-              uses: docker/metadata-action@v6
+              uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
               with:
                   images: ghcr.io/${{ github.repository }}
                   tags: |
-                      type=sha,format=long
+                      type=raw,value=${{ steps.tag.outputs.tag }}
                       type=raw,value=latest
 
-            - uses: docker/build-push-action@v7
+            - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
               with:
                   context: .
                   platforms: linux/amd64
@@ -116,13 +143,16 @@ jobs:
                   labels: ${{ steps.meta.outputs.labels }}
                   cache-from: type=gha
                   cache-to: type=gha,mode=max
+                  # A refresh: newest base images, every layer built again.
+                  pull: ${{ github.event_name != 'push' }}
+                  no-cache: ${{ github.event_name != 'push' }}
 
-    # Deploys exactly the image built above (sha-<commit>) to the server.
+    # Deploys exactly the image built above (its tag) to the server.
     # The SSH key can only run huis-deploy there (see huis-infra, "Automatic deployment").
     deploy:
         name: Deploy
         needs: [image]
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
         runs-on: ubuntu-latest
         # Secrets live in the "production" environment; GitHub also lists every deployment there.
         environment:
@@ -135,11 +165,12 @@ jobs:
         permissions:
             contents: read
         steps:
-            - name: Deploy sha-${{ github.sha }}
+            - name: Deploy ${{ needs.image.outputs.tag }}
               env:
                   SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
                   KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
                   HOST: ${{ secrets.DEPLOY_HOST }}
+                  TAG: ${{ needs.image.outputs.tag }}
               run: |
                   install -m 700 -d ~/.ssh
                   printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy
@@ -147,4 +178,4 @@ jobs:
                   # Pinned host key: connect only to our server, never trust on first use.
                   printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
                   ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-                      "deploy@${HOST}" "sha-${GITHUB_SHA}"
+                      "deploy@${HOST}" "${TAG}"

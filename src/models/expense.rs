@@ -154,12 +154,12 @@ impl Expense {
     /// Splits the amount equally between `participants` (see `money::split_equally`) and
     /// saves their parts, replacing earlier ones. The one place that writes parts: new and
     /// changed expenses, transfers (one participant: the receiver) and recurring ones.
-    /// Callers make sure there is at least one participant (`required` on the forms).
+    /// Callers make sure there is at least one participant (`required` on the forms, a check
+    /// in `generate_due`); without one, this fails with `MoneyError::NoParticipants`, which
+    /// is a bug in the caller, so it ends as a logged server error, not as a 422.
     pub async fn split_between(&self, participants: &[User]) -> laravel::Result<()> {
         let ids: Vec<i64> = participants.iter().map(|user| user.id).collect();
-        let Ok(parts) = split_equally(self.amount, &ids, self.paid_by) else {
-            laravel::abort!(422);
-        };
+        let parts = split_equally(self.amount, &ids, self.paid_by)?;
 
         let rows: Vec<_> = participants
             .iter()

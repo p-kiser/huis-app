@@ -1,3 +1,4 @@
+use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -20,8 +21,8 @@ pub struct NoteInput {
 
 /// All notes of the household. Membership is checked by `ensure_member`.
 pub async fn index(household: Household) -> laravel::Result<Page> {
-    let notes = Note::query()
-        .filter(Note::household_id.eq(household.id))
+    let notes = household
+        .notes()
         .order_by(Note::position)
         .latest(Note::created_at)
         .get()
@@ -40,7 +41,7 @@ pub async fn store(household: Household, Valid(input): Valid<NoteInput>) -> lara
     Ok(redirect!(index, &household))
 }
 
-/// `{note}` must belong to `{household}` (scope_bindings on the route).
+/// `{note}` must belong to `{household}` (scope_bindings on the route group).
 pub async fn update(household: Household, mut note: Note, Valid(input): Valid<NoteInput>) -> laravel::Result<Redirect> {
     update!(note { ..input }).await?;
 
@@ -56,16 +57,22 @@ pub struct NoteOrder {
 }
 
 /// Saves the order after drag & drop: each note's position becomes its index.
-/// Filtering by household means foreign IDs simply match no row.
+/// Querying through the household means foreign IDs simply match no row. All or nothing,
+/// so a failure halfway can't leave a half-saved order.
 pub async fn reorder(household: Household, Valid(input): Valid<NoteOrder>) -> laravel::Result<Redirect> {
-    for (position, id) in input.ids.iter().enumerate() {
-        Note::query()
-            .filter(Note::household_id.eq(household.id))
-            .filter(Note::id.eq(*id))
-            .update()
-            .position(position as i32)
-            .await?;
-    }
+    db::transaction(async |_| {
+        for (position, id) in input.ids.iter().enumerate() {
+            household
+                .notes()
+                .filter(Note::id.eq(*id))
+                .update()
+                .position(position as i32)
+                .await?;
+        }
+
+        Ok(())
+    })
+    .await?;
 
     Ok(redirect!(index, &household))
 }

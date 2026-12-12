@@ -5,6 +5,8 @@ import { createInertiaApp, router } from '@inertiajs/react';
 
 void createInertiaApp({
     serverHead: true,
+    // For the progress bar's <style> tag under the Content-Security-Policy (see app.html).
+    nonce: document.querySelector<HTMLMetaElement>('meta[property="csp-nonce"]')?.nonce || undefined,
     progress: {
         color: '#F53003',
     },

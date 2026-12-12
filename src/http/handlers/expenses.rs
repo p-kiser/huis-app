@@ -105,8 +105,8 @@ pub async fn index(
     let month = query.month.as_deref().and_then(Month::parse).unwrap_or(current);
 
     // Only this month is loaded (the index on household_id, spent_on serves it).
-    let expenses = Expense::query()
-        .filter(Expense::household_id.eq(household.id))
+    let expenses = household
+        .expenses()
         .filter(Expense::spent_on.ge(month.first_day()))
         .filter(Expense::spent_on.le(month.last_day()))
         .with(Expense::participants)
@@ -180,7 +180,7 @@ pub async fn store(
     to_month(&household, input.spent_on)
 }
 
-/// `{expense}` must belong to `{household}` (scope_bindings on the route).
+/// `{expense}` must belong to `{household}` (scope_bindings on the route group).
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     household: Household,

@@ -43,8 +43,8 @@ pub struct RecurringInput {
 
 /// The household's recurring expenses.
 pub async fn index(Authenticated(user): Authenticated<User>, household: Household) -> laravel::Result<Page> {
-    let recurring = RecurringExpense::query()
-        .filter(RecurringExpense::household_id.eq(household.id))
+    let recurring = household
+        .recurring_expenses()
         .with(RecurringExpense::participants)
         .order_by(RecurringExpense::title)
         .get()

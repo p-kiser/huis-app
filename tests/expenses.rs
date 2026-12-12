@@ -1,8 +1,8 @@
 mod support;
 
-use app::models::{Category, Expense, ExpensePart, User};
+use app::models::{Category, Expense, ExpenseKind, ExpensePart, User};
 use app::money::split_equally;
-use laravel::model::joined;
+use laravel::model::{create, joined};
 use laravel::testing::prelude::*;
 
 use support::household_with_member;
@@ -35,6 +35,19 @@ async fn an_expense_is_stored_with_its_parts(_app: Application) -> laravel::Resu
 
     let participants = expense.participants().get().await?;
     assert_eq!(participants.len(), 2);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn splitting_between_nobody_is_a_server_error(_app: Application) -> laravel::Result<()> {
+    let expense = Expense::factory().create().await?;
+
+    let error = expense.split_between(&[]).await.expect_err("nobody to split between");
+
+    // A bug in the caller, not bad input: a logged 500, not a 422 for the user to fix.
+    assert_eq!(error.status(), 500);
+    assert!(error.to_string().contains("participant"), "{error}");
 
     Ok(())
 }
@@ -528,6 +541,32 @@ async fn a_transfer_can_be_changed_but_not_as_an_expense(app: Application) -> la
         .json(changed(&user, &[user.id, partner.id]))
         .await
         .assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn another_households_transfer_cannot_be_changed(app: Application) -> laravel::Result<()> {
+    let (household, user, partner) = couple().await?;
+    let other = app::models::Household::factory().create().await?;
+    // Even paid by the user: it belongs to a household they're not in.
+    let foreign = create!(Expense::factory() {
+        household: &other,
+        kind: ExpenseKind::Transfer,
+        payer: &user,
+        creator: &user,
+    })
+    .await?;
+
+    for slug in [&other.slug, &household.slug] {
+        app.put(format!("/{}/transfers/{}", slug, foreign.id))
+            .acting_as(&user)
+            .json(transfer(&user, &partner, "1"))
+            .await
+            .assert_not_found();
+    }
+
+    app.assert_model_exists(&foreign).await;
 
     Ok(())
 }

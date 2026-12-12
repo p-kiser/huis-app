@@ -55,7 +55,8 @@ impl HouseholdFactory {
     }
 }
 
-/// Slugs that would clash with the app's own top-level routes.
+/// Slugs that would clash with the app's own top-level routes and public/ directories.
+/// `the_apps_own_paths_are_reserved_slugs` (tests/households.rs) checks it's complete.
 const RESERVED_SLUGS: &[&str] = &[
     "build",
     "households",

@@ -1,4 +1,4 @@
-use app::models::{Household, User};
+use app::models::{Household, User, slug_problem};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -71,4 +71,34 @@ async fn a_user_is_only_added_once(app: Application) -> laravel::Result<()> {
     app.assert_database_count("household_user", 1).await;
 
     Ok(())
+}
+
+/// Household URLs start with the slug (`/sunny-house/lists`), so every other first path
+/// segment, of a route or of a directory in public/ (`/icons/...`), must be a slug nobody
+/// can take. A new top-level route that isn't in RESERVED_SLUGS fails here.
+#[laravel::test]
+async fn the_apps_own_paths_are_reserved_slugs(app: Application) {
+    // The health check isn't in the route table.
+    let routes = app
+        .routes()
+        .iter()
+        .map(|route| route.uri.clone())
+        .chain([app::HEALTH_CHECK.to_string()]);
+    let public = std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/public"))
+        .expect("public/ exists")
+        .map(|entry| entry.expect("readable"))
+        .filter(|entry| entry.file_type().expect("readable").is_dir())
+        .map(|entry| format!("/{}", entry.file_name().to_string_lossy()));
+
+    for path in routes.chain(public) {
+        let first = path.trim_start_matches('/').split('/').next().unwrap_or_default();
+        // `/` itself, and the `{household}` parameter.
+        if first.is_empty() || first.starts_with('{') {
+            continue;
+        }
+        assert!(
+            slug_problem(first).is_some(),
+            "`{path}`: a household with the slug `{first}` would clash with it; add `{first}` to RESERVED_SLUGS"
+        );
+    }
 }
