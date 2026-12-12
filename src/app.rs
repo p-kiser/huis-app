@@ -9,9 +9,11 @@ use crate::routes;
 /// Not in the route table, so the reserved-slugs test reads it from here.
 pub const HEALTH_CHECK: &str = "/up";
 
+laravel::db::migrations!(fn migrations = "database/migrations");
+
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
-        .with_migrations(laravel::db::migrations!("database/migrations"))
+        .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
