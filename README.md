@@ -15,7 +15,7 @@ Infrastructure (VPS, DNS, reverse proxy, backups) lives in a separate repo.
 
 - Rust ≥ 1.99 via [rustup](https://rustup.rs) (not Homebrew `rust`)
 - Laravel CLI: `curl -fsSL https://laravel.com/install.sh | sh` (`laravel --version` must print "Laravel CLI")
-- Node.js ≥ 24
+- Node.js ≥ 26
 - Docker (local Postgres via `compose.yaml`)
 
 `make check` verifies these.
