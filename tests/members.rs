@@ -1,6 +1,6 @@
 mod support;
 
-use app::balances::household_balances;
+use app::expenses::balances::household_balances;
 use app::models::{Household, Item, Membership, RecurringExpense, Role, User};
 use laravel::model::{create, joined};
 use laravel::testing::prelude::*;

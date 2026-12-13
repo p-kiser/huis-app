@@ -5,7 +5,7 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 use serde::Serialize;
 
-use crate::balances::household_balances;
+use crate::expenses::balances::household_balances;
 use crate::http::handlers::lists;
 use crate::models::{Household, HouseholdPolicy, LeaveProblem, RecurringExpense, Role, User};
 

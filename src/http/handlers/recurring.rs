@@ -5,9 +5,10 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::time::civil;
 
-use crate::http::handlers::expenses::{Amount, amount_and_participants, members_of};
+use crate::expenses::members::{members_of, sharing};
+use crate::expenses::money::{Amount, parse_chf};
+use crate::expenses::recurrence::{self, Interval};
 use crate::models::{Category, CreatorOrPayer, Household, RecurringExpense, RecurringExpensePolicy, User};
-use crate::recurrence::{self, Interval};
 
 /// Messages are translation keys (resources/js/i18n/locales); the frontend translates them.
 #[laravel::input]
@@ -146,9 +147,12 @@ pub async fn destroy(
     Ok(redirect!(index, &household))
 }
 
-/// The amount in Rappen and the participating members (see `expenses::amount_and_participants`).
+/// The amount in Rappen and the participating members: active ones only, a template is
+/// about the future. Anyone else is a tampered request (422).
 async fn checked(input: &RecurringInput, household: &Household) -> laravel::Result<(i64, Vec<User>)> {
-    let members = household.members().get().await?;
+    let Some(participants) = sharing(household.members().get().await?, input.paid_by, &input.participants) else {
+        laravel::abort!(422);
+    };
 
-    amount_and_participants(members, &input.amount, input.paid_by, &input.participants)
+    Ok((parse_chf(&input.amount)?, participants))
 }

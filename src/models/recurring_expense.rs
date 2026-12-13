@@ -3,8 +3,8 @@ use laravel::db;
 use laravel::model::{BelongsTo, BelongsToMany, Faker, IntoCreate, create, factory, model, update};
 use laravel::time::{Timestamp, ToSpan, civil};
 
+use crate::expenses::recurrence::{Interval, backfill_limit, due_dates};
 use crate::models::{Category, CreatorOrPayer, Expense, ExpenseKind, Household, User, creator_or_payer};
-use crate::recurrence::{Interval, backfill_limit, due_dates};
 
 /// A template for an expense that comes back every month or year (rent, subscriptions).
 /// `expenses:recurring` creates the due expenses from it every night.

@@ -1,6 +1,8 @@
 //! Money as integers in Rappen (1 CHF = 100 Rappen): parsing user input and
 //! splitting amounts without losing or inventing a single Rappen.
 
+use laravel::validation::{Field, RuleError, ValidationRule};
+
 /// The largest amount accepted: CHF 1'000'000.00.
 pub const MAX_AMOUNT: i64 = 100_000_000;
 
@@ -87,6 +89,18 @@ pub fn split_equally(total: i64, participants: &[i64], payer: i64) -> Result<Vec
         .into_iter()
         .map(|id| (id, base + i64::from(extra.contains(&id))))
         .collect())
+}
+
+/// An amount as people type it (`12,50`, `1'234.50`); see `parse_chf`.
+pub struct Amount;
+
+impl ValidationRule for Amount {
+    async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
+        match field.value.and_then(|value| value.as_str()).map(parse_chf) {
+            Some(Ok(_)) => Ok(()),
+            _ => Err(field.reject("errors.expense.amount")),
+        }
+    }
 }
 
 #[cfg(test)]

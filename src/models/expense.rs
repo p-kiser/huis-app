@@ -4,9 +4,9 @@ use laravel::prelude::*;
 use laravel::time::{Timestamp, civil};
 use serde::{Deserialize, Serialize};
 
+use crate::expenses::money::split_equally;
+use crate::expenses::recurrence;
 use crate::models::{CreatorOrPayer, Household, User, creator_or_payer};
-use crate::money::split_equally;
-use crate::recurrence;
 
 /// An expense or a settle-up payment between members.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize, Enum)]
