@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { categoryGroup, categoryIcon, groupCategories, isOther } from '../lib/categories';
+import { useMemberName } from '../lib/expenses';
 import type { Member } from '../lib/expenses';
 import type { SharedProps } from '../types';
 import { fieldClass, labelClass } from './Dialog';
@@ -28,6 +29,7 @@ export function ExpenseFields({
 }) {
     const { user } = usePage<SharedProps>().props;
     const { t } = useTranslation();
+    const memberName = useMemberName();
     // Controlled, so the icon next to the select follows the choice.
     const [selected, setSelected] = useState(category ?? 'general.other');
     const SelectedIcon = categoryIcon(selected);
@@ -74,7 +76,7 @@ export function ExpenseFields({
                 <select name="paid_by" defaultValue={paidBy ?? user?.id} className={fieldClass}>
                     {members.map((member) => (
                         <option key={member.id} value={member.id}>
-                            {member.name}
+                            {memberName(member, true)}
                         </option>
                     ))}
                 </select>
@@ -90,7 +92,7 @@ export function ExpenseFields({
                             value={member.id}
                             defaultChecked={participants?.includes(member.id) ?? true}
                         />
-                        {member.name}
+                        {memberName(member, true)}
                     </label>
                 ))}
             </fieldset>

@@ -1,7 +1,7 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::{expenses, households, items, lists, notes, profile, recurring, sessions};
+use crate::http::handlers::{expenses, households, items, lists, members, notes, profile, recurring, sessions};
 use crate::http::middleware::ensure_member;
 
 pub fn routes(route: &mut Router) {
@@ -21,11 +21,19 @@ pub fn routes(route: &mut Router) {
         route.put("/profile", profile::update_name);
         route.put("/profile/password", profile::update_password);
         route.put("/profile/preferences", profile::update_preferences);
+        route.delete("/profile", profile::destroy);
 
         // Everything of a household. ensure_member answers 404 to non-members, and
         // scope_bindings makes every `{record}` in these routes belong to `{household}`
         // (others are "not found"), so a new route can't forget either check.
         route.middleware(ensure_member).scope_bindings().group(|route| {
+            route.get("/{household}/settings", households::edit);
+            route.put("/{household}/settings", households::update);
+            route.delete("/{household}", households::destroy);
+            // `{member}`: an active member (the filtered `Household::members`).
+            route.put("/{household}/members/{member}", members::update);
+            route.delete("/{household}/members/{member}", members::destroy);
+
             route.get("/{household}/lists", lists::index);
             route.post("/{household}/lists", lists::store);
             route.get("/{household}/lists/me", lists::personal);

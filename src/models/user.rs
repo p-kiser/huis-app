@@ -1,11 +1,12 @@
 use laravel::auth::{Authenticatable, RememberToken};
+use laravel::db;
 use laravel::hash::PasswordHash;
-use laravel::model::{BelongsToMany, Faker, IntoCreate, create, factory, model};
+use laravel::model::{BelongsToMany, Faker, IntoCreate, create, factory, model, update};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Household, Membership};
+use crate::models::{Household, LeaveProblem, Membership};
 
 /// The themes in resources/css/app.css.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -55,13 +56,53 @@ pub struct User {
     #[default]
     #[serde(skip_serializing)]
     pub locale: Option<Locale>,
+    /// Set when the account was deleted; the row stays, anonymized (see `delete_account`).
+    #[default]
+    #[serde(skip_serializing)]
+    pub deleted_at: Option<Timestamp>,
     #[serde(skip_serializing)]
     pub created_at: Timestamp,
     #[serde(skip_serializing)]
     pub updated_at: Timestamp,
 
-    #[belongs_to_many]
+    /// The households the user is an active member of.
+    #[belongs_to_many(filter = Membership::left_at.is_null())]
     pub households: BelongsToMany<Household, Membership>,
+}
+
+impl User {
+    /// Deletes the account. Households where the user is the only member go with it;
+    /// the others are left (see `Household::remove`). The row stays, anonymized, so the
+    /// expenses keep their payer and no balance changes. A new random password logs out
+    /// every session and "remember me" cookie. The sole owner of a household with other
+    /// members must hand it over first (checked by the caller; fails here otherwise).
+    pub async fn delete_account(&mut self) -> laravel::Result<()> {
+        let email = format!("deleted-{}@users.invalid", self.id);
+
+        db::transaction(async |_| {
+            for household in self.households().get().await? {
+                match household.leave_problem(self).await? {
+                    Some(LeaveProblem::OnlyMember) => household.delete().await?,
+                    Some(LeaveProblem::LastOwner) => laravel::abort!(409),
+                    None => household.remove(self).await?,
+                }
+            }
+
+            update!(self {
+                name: "",
+                email: &email,
+                password: laravel::str::random(64),
+                remember_token: None::<RememberToken>,
+                theme: None::<Theme>,
+                locale: None::<Locale>,
+                deleted_at: laravel::now(),
+            })
+            .await?;
+
+            Ok(())
+        })
+        .await
+    }
 }
 
 #[factory(User)]

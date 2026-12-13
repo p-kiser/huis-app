@@ -9,7 +9,7 @@ import { ExpenseFields } from '../../components/ExpenseFields';
 import { intlLocale } from '../../i18n';
 import AppLayout from '../../layouts/AppLayout';
 import { categoryIcon } from '../../lib/categories';
-import { asDate, today } from '../../lib/expenses';
+import { asDate, today, useMemberName } from '../../lib/expenses';
 import type { Member } from '../../lib/expenses';
 import { formatChf, rappenToInput } from '../../lib/money';
 import { useOnline } from '../../lib/offline';
@@ -52,7 +52,8 @@ export default function RecurringIndex() {
         return null;
     }
 
-    const nameOf = (id: number) => members.find((member) => member.id === id)?.name ?? '?';
+    const memberName = useMemberName();
+    const nameOf = (id: number) => memberName(members.find((member) => member.id === id));
     const dayMonth = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long' });
     const fullDate = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
 
@@ -243,7 +244,8 @@ function RecurringForm({
                         <FieldError message={errors.ends_on} />
 
                         <ExpenseFields
-                            members={members}
+                            // Former members are already off every template.
+                            members={members.filter((member) => member.active)}
                             categories={categories}
                             category={template?.category}
                             paidBy={template?.paid_by}

@@ -1,7 +1,8 @@
 use laravel::console::{Console, command};
 use laravel::model::{create, joined};
+use laravel::time::Timestamp;
 
-use crate::models::{Household, Membership, User, slug_problem, slugify};
+use crate::models::{Household, Membership, Role, User, slug_problem, slugify};
 
 /// Create a household.
 #[command("household:create")]
@@ -64,17 +65,29 @@ pub async fn add_user_to_household(
         return Ok(1);
     };
 
-    let members = household.users().get().await?;
-    if members.iter().any(|member| member.id == user.id) {
+    if household.has_member(&user).await? {
         console.error(format!("`{email}` is already a member of `{}`.", household.name));
 
         return Ok(1);
     }
 
-    let role = if owner { "owner" } else { "member" };
-    household.users().attach((&user, joined!(Membership { role }))).await?;
+    let (role, role_name) = if owner {
+        (Role::Owner, "owner")
+    } else {
+        (Role::Member, "member")
+    };
+    let membership = joined!(Membership {
+        role,
+        left_at: None::<Timestamp>,
+    });
+    // A former member comes back: their old membership row is reused.
+    if household.all_members().joined().find(user.id).await?.is_some() {
+        household.all_members().update_join_row(&user, membership).await?;
+    } else {
+        household.members().attach((&user, membership)).await?;
+    }
 
-    console.success(format!("`{email}` added to `{}` as {role}.", household.name));
+    console.success(format!("`{email}` added to `{}` as {role_name}.", household.name));
 
     Ok(0)
 }

@@ -3,8 +3,12 @@ use laravel::hash::Password;
 use laravel::inertia::{self, Page, props};
 use laravel::model::update;
 use laravel::prelude::*;
+use laravel::validation::invalid;
+use serde::Serialize;
 
-use crate::models::{Locale, Theme, User};
+use crate::balances::household_balances;
+use crate::http::handlers::sessions;
+use crate::models::{Household, LeaveProblem, Locale, Theme, User};
 
 /// Messages are translation keys (resources/js/i18n/locales); the frontend translates them.
 #[laravel::input]
@@ -46,9 +50,46 @@ pub struct PreferencesInput {
     pub locale: Option<Locale>,
 }
 
-/// Name and email come from the shared `user` prop; the page needs nothing else.
-pub async fn edit() -> Page {
-    inertia::render("Profile/Edit", props! {})
+/// The password, to confirm deleting the account.
+#[laravel::input]
+#[validate(authenticated, form = "deleteAccount")]
+pub struct DeleteAccountInput {
+    #[validate(
+        required.message("errors.profile.currentPassword"),
+        current_password.message("errors.profile.currentPassword")
+    )]
+    pub password: Password,
+}
+
+/// What deleting the account does to one of the user's households.
+#[derive(Serialize)]
+#[serde(rename_all = "lowercase")]
+enum Outcome {
+    /// The user is its only member.
+    Deleted,
+    Left,
+    /// The user is its only owner: someone else must become owner first.
+    Blocked,
+}
+
+#[derive(Serialize)]
+struct AccountHousehold {
+    slug: String,
+    name: String,
+    outcome: Outcome,
+    /// The user's balance there, in Rappen; it stays when they leave.
+    balance: i64,
+}
+
+/// Name and email come from the shared `user` prop; the page adds what deleting the
+/// account would do.
+pub async fn edit(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+    Ok(inertia::render(
+        "Profile/Edit",
+        props! {
+            account_households => account_households(&user).await?,
+        },
+    ))
 }
 
 pub async fn update_name(
@@ -85,4 +126,52 @@ pub async fn update_preferences(
     }
 
     Ok(Redirect::back())
+}
+
+/// Deletes the account (see `User::delete_account`) and logs out.
+pub async fn destroy(
+    Authenticated(mut user): Authenticated<User>,
+    auth: Auth<User>,
+    Valid(_): Valid<DeleteAccountInput>,
+) -> laravel::Result<Redirect> {
+    let blocked = account_households(&user)
+        .await?
+        .iter()
+        .any(|household| matches!(household.outcome, Outcome::Blocked));
+    if blocked {
+        invalid!(password => "errors.profile.soleOwner");
+    }
+
+    user.delete_account().await?;
+    auth.logout().await?;
+    inertia::clear_history()?;
+
+    Ok(redirect!(sessions::create).with("status", "profile.deleted"))
+}
+
+async fn account_households(user: &User) -> laravel::Result<Vec<AccountHousehold>> {
+    let households = user.households().query().order_by(Household::name).get().await?;
+
+    let mut rows = Vec::with_capacity(households.len());
+    for household in households {
+        let outcome = match household.leave_problem(user).await? {
+            Some(LeaveProblem::OnlyMember) => Outcome::Deleted,
+            Some(LeaveProblem::LastOwner) => Outcome::Blocked,
+            None => Outcome::Left,
+        };
+        let balance = household_balances(household.id)
+            .await?
+            .get(&user.id)
+            .copied()
+            .unwrap_or(0);
+
+        rows.push(AccountHousehold {
+            slug: household.slug,
+            name: household.name,
+            outcome,
+            balance,
+        });
+    }
+
+    Ok(rows)
 }

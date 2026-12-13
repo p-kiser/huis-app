@@ -37,7 +37,7 @@ async fn the_household_list_hides_personal_items(app: Application) -> laravel::R
 async fn the_personal_list_shows_only_my_items(app: Application) -> laravel::Result<()> {
     let (household, me) = household_with_member().await?;
     let someone_else = User::factory().create().await?;
-    household.users().attach(&someone_else).await?;
+    household.members().attach(&someone_else).await?;
     create!(Item::factory() { household: &household, name: "Milch" }).await?;
     create!(Item::factory() { household: &household, name: "Socken", user_id: Some(me.id) }).await?;
     create!(Item::factory() { household: &household, name: "Kaffee", user_id: Some(someone_else.id) }).await?;
@@ -94,7 +94,7 @@ async fn my_personal_item_can_be_removed(app: Application) -> laravel::Result<()
 async fn someone_elses_personal_item_is_not_found(app: Application) -> laravel::Result<()> {
     let (household, me) = household_with_member().await?;
     let someone_else = User::factory().create().await?;
-    household.users().attach(&someone_else).await?;
+    household.members().attach(&someone_else).await?;
     let item = create!(Item::factory() { household: &household, user_id: Some(someone_else.id) }).await?;
 
     app.delete(format!("/{}/items/{}", household.slug, item.id))

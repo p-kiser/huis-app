@@ -87,7 +87,7 @@ async fn the_list_shows_the_households_items(app: Application) -> laravel::Resul
 async fn every_page_knows_the_user_and_their_households(app: Application) -> laravel::Result<()> {
     let (household, user) = household_with_member().await?;
     let second = Household::factory().create().await?;
-    second.users().attach(&user).await?;
+    second.members().attach(&user).await?;
     Household::factory().create().await?; // not a member
 
     app.get(format!("/{}/lists", household.slug))
@@ -241,8 +241,8 @@ async fn the_start_page_opens_the_alphabetically_first_household(app: Applicatio
     // Joined first, but later in the alphabet.
     let zebra = create!(Household::factory() { name: "Zebra", slug: "zebra" }).await?;
     let alpha = create!(Household::factory() { name: "Alpha", slug: "alpha" }).await?;
-    zebra.users().attach(&user).await?;
-    alpha.users().attach(&user).await?;
+    zebra.members().attach(&user).await?;
+    alpha.members().attach(&user).await?;
 
     app.get("/").acting_as(&user).await.assert_redirect_to("/alpha/lists");
 

@@ -6,7 +6,7 @@ use app::models::{Household, User};
 pub async fn household_with_member() -> laravel::Result<(Household, User)> {
     let household = Household::factory().create().await?;
     let user = User::factory().create().await?;
-    household.users().attach(&user).await?;
+    household.members().attach(&user).await?;
 
     Ok((household, user))
 }

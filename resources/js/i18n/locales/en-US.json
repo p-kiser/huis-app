@@ -28,7 +28,53 @@
         "newPassword": "New password (at least 8 characters)",
         "confirmPassword": "Repeat new password",
         "changePassword": "Change password",
-        "passwordSaved": "Password changed."
+        "passwordSaved": "Password changed.",
+        "deleteTitle": "Delete account",
+        "deleteHint": "Name and email address are removed. Expenses stay, as “Former member”.",
+        "outcome": {
+            "deleted": "{{name}}: deleted (only member)",
+            "left": "{{name}}: left",
+            "blocked": "{{name}}: make someone else admin first"
+        },
+        "openBalance": "Open balance: {{amount}}",
+        "deletePassword": "Password to confirm",
+        "deleteAccount": "Delete account for good",
+        "deleted": "Your account was deleted."
+    },
+    "household": {
+        "settings": "Manage household",
+        "title": "Household",
+        "back": "Back",
+        "name": "Name",
+        "members": "Members",
+        "you": "you",
+        "roles": {
+            "owner": "Admin",
+            "member": "Member"
+        },
+        "makeOwner": "Make admin",
+        "makeMember": "Remove admin rights",
+        "remove": "Remove",
+        "leave": "Leave household",
+        "confirmLeave": "Leave “{{household}}”?",
+        "confirmRemove": "Remove {{name}} from “{{household}}”?",
+        "consequences": {
+            "access": "No more access to lists, notes and expenses.",
+            "owed": "Balance: is owed {{amount}}. Stays as it is.",
+            "owes": "Balance: owes {{amount}}. Stays as it is.",
+            "personalList": "Personal list is deleted.",
+            "recurring": "Recurring expenses are deleted: {{titles}}"
+        },
+        "deleteTitle": "Delete household",
+        "deleteHint": "Deletes all lists, notes and expenses for good. Type the name to confirm:",
+        "renamed": "Name saved.",
+        "deleted": "Household deleted.",
+        "left": "You left the household.",
+        "memberRemoved": "Member removed."
+    },
+    "members": {
+        "former": "{{name}} (former)",
+        "deletedAccount": "Former member"
     },
     "themes": {
         "hell": "Light",
@@ -267,7 +313,17 @@
             "passwordWeak": "The new password needs at least 8 characters.",
             "passwordMismatch": "The two new passwords don't match.",
             "theme": "This theme doesn't exist.",
-            "locale": "This language doesn't exist."
+            "locale": "This language doesn't exist.",
+            "soleOwner": "You're the only admin of a household with other members. Make someone else admin first."
+        },
+        "household": {
+            "nameRequired": "Please enter a name.",
+            "nameTooLong": "At most 100 characters.",
+            "confirmName": "The name doesn't match.",
+            "ownersOnly": "Only admins can do that.",
+            "onlyMember": "You're the only member. Delete the household instead.",
+            "lastOwner": "The household needs an admin. Make someone else admin first.",
+            "role": "This role doesn't exist."
         }
     }
 }

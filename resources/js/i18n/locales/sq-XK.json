@@ -28,7 +28,53 @@
         "newPassword": "Fjalëkalimi i ri (së paku 8 shenja)",
         "confirmPassword": "Përsërite fjalëkalimin e ri",
         "changePassword": "Ndrysho fjalëkalimin",
-        "passwordSaved": "Fjalëkalimi u ndryshua."
+        "passwordSaved": "Fjalëkalimi u ndryshua.",
+        "deleteTitle": "Fshij llogarinë",
+        "deleteHint": "Emri dhe adresa e email-it hiqen. Shpenzimet mbeten, si «Ish-anëtar».",
+        "outcome": {
+            "deleted": "{{name}}: fshihet (anëtari i vetëm)",
+            "left": "{{name}}: del",
+            "blocked": "{{name}}: së pari bëje dikë tjetër admin"
+        },
+        "openBalance": "Gjendja e hapur: {{amount}}",
+        "deletePassword": "Fjalëkalimi për konfirmim",
+        "deleteAccount": "Fshij llogarinë përgjithmonë",
+        "deleted": "Llogaria jote u fshi."
+    },
+    "household": {
+        "settings": "Menaxho shtëpinë",
+        "title": "Shtëpia",
+        "back": "Prapa",
+        "name": "Emri",
+        "members": "Anëtarët",
+        "you": "ti",
+        "roles": {
+            "owner": "Admin",
+            "member": "Anëtar"
+        },
+        "makeOwner": "Bëje admin",
+        "makeMember": "Hiqi të drejtat e adminit",
+        "remove": "Largo",
+        "leave": "Dil nga shtëpia",
+        "confirmLeave": "Të dalësh nga «{{household}}»?",
+        "confirmRemove": "Ta largosh {{name}} nga «{{household}}»?",
+        "consequences": {
+            "access": "Nuk ka më qasje te listat, shënimet dhe shpenzimet.",
+            "owed": "Gjendja: i takojnë edhe {{amount}}. Mbetet siç është.",
+            "owes": "Gjendja: ka borxh edhe {{amount}}. Mbetet siç është.",
+            "personalList": "Lista personale fshihet.",
+            "recurring": "Shpenzimet e përsëritura fshihen: {{titles}}"
+        },
+        "deleteTitle": "Fshij shtëpinë",
+        "deleteHint": "Fshin përgjithmonë të gjitha listat, shënimet dhe shpenzimet. Shkruaj emrin për ta konfirmuar:",
+        "renamed": "Emri u ruajt.",
+        "deleted": "Shtëpia u fshi.",
+        "left": "Dole nga shtëpia.",
+        "memberRemoved": "Anëtari u largua."
+    },
+    "members": {
+        "former": "{{name}} (ish-anëtar)",
+        "deletedAccount": "Ish-anëtar"
     },
     "themes": {
         "hell": "E çelët",
@@ -267,7 +313,17 @@
             "passwordWeak": "Fjalëkalimi i ri duhet të ketë së paku 8 shenja.",
             "passwordMismatch": "Dy fjalëkalimet e reja nuk përputhen.",
             "theme": "Ky dizajn nuk ekziston.",
-            "locale": "Kjo gjuhë nuk ekziston."
+            "locale": "Kjo gjuhë nuk ekziston.",
+            "soleOwner": "Je admini i vetëm i një shtëpie me anëtarë të tjerë. Së pari bëje dikë tjetër admin."
+        },
+        "household": {
+            "nameRequired": "Shkruaj një emër.",
+            "nameTooLong": "Më së shumti 100 shenja.",
+            "confirmName": "Emri nuk përputhet.",
+            "ownersOnly": "Këtë mund ta bëjnë vetëm adminët.",
+            "onlyMember": "Je anëtari i vetëm. Fshije shtëpinë në vend të kësaj.",
+            "lastOwner": "Shtëpia ka nevojë për një admin. Së pari bëje dikë tjetër admin.",
+            "role": "Ky rol nuk ekziston."
         }
     }
 }

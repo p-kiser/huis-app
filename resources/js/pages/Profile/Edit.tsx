@@ -4,12 +4,28 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { fieldClass, labelClass } from '../../components/Dialog';
+import { intlLocale } from '../../i18n';
 import { useServerMessage } from '../../i18n/serverMessages';
 import AppLayout from '../../layouts/AppLayout';
+import { formatChf } from '../../lib/money';
 import { useOnline } from '../../lib/offline';
 import type { SharedProps } from '../../types';
 import { FieldError } from '../../components/FieldError';
 import { Button } from '../../components/Button';
+
+/** What deleting the account does to one of the user's households. */
+interface AccountHousehold {
+    slug: string;
+    name: string;
+    /** Deleted: the user is its only member. Blocked: the user is its only admin. */
+    outcome: 'deleted' | 'left' | 'blocked';
+    /** The user's balance there, in Rappen. */
+    balance: number;
+}
+
+interface Props extends SharedProps {
+    account_households: AccountHousehold[];
+}
 
 const sectionClass = 'flex flex-col gap-3 rounded-lg bg-surface p-4';
 
@@ -129,7 +145,66 @@ export default function Edit() {
                     </fieldset>
                 )}
             </Form>
+
+            <DeleteAccount online={online} />
         </div>
+    );
+}
+
+/** Deleting the account, with what it does to each household; confirmed with the password. */
+function DeleteAccount({ online }: { online: boolean }) {
+    const households = usePage<Props>().props.account_households;
+    const { t } = useTranslation();
+    const locale = intlLocale();
+    const blocked = households.some((household) => household.outcome === 'blocked');
+
+    return (
+        <Form
+            action="/profile"
+            method="delete"
+            errorBag="deleteAccount"
+            resetOnError
+            disableWhileProcessing
+            className={`${sectionClass} border border-danger`}
+        >
+            {({ errors, processing }) => (
+                <fieldset disabled={!online} className="flex flex-col gap-3 disabled:opacity-50">
+                    <h2 className="font-semibold text-danger">{t('profile.deleteTitle')}</h2>
+                    <p className="text-sm">{t('profile.deleteHint')}</p>
+                    {households.length > 0 && (
+                        <ul className="flex list-disc flex-col gap-1 ps-5 text-sm">
+                            {households.map((household) => (
+                                <li
+                                    key={household.slug}
+                                    className={household.outcome === 'blocked' ? 'text-danger' : ''}
+                                >
+                                    {t(`profile.outcome.${household.outcome}`, { name: household.name })}
+                                    {household.balance !== 0 && (
+                                        <span className="block text-muted">
+                                            {t('profile.openBalance', { amount: formatChf(household.balance, locale) })}
+                                        </span>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                    <label className={labelClass}>
+                        {t('profile.deletePassword')}
+                        <input
+                            type="password"
+                            name="password"
+                            required
+                            autoComplete="current-password"
+                            className={fieldClass}
+                        />
+                    </label>
+                    <FieldError message={errors.password} />
+                    <Button type="submit" variant="dangerSolid" disabled={processing || blocked} className="self-end">
+                        {t('profile.deleteAccount')}
+                    </Button>
+                </fieldset>
+            )}
+        </Form>
     );
 }
 

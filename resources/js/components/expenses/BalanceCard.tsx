@@ -2,6 +2,7 @@ import { usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 
 import { intlLocale } from '../../i18n';
+import { useMemberName } from '../../lib/expenses';
 import type { Member, Settlement } from '../../lib/expenses';
 import { formatChf } from '../../lib/money';
 import type { SharedProps } from '../../types';
@@ -22,7 +23,12 @@ export function BalanceCard({
     const { user } = usePage<SharedProps>().props;
     const { t } = useTranslation();
     const locale = intlLocale();
-    const nameOf = (id: number) => members.find((member) => member.id === id)?.name ?? '?';
+    const memberName = useMemberName();
+    const nameOf = (id: number) =>
+        memberName(
+            members.find((member) => member.id === id),
+            true,
+        );
 
     const describe = (settlement: Settlement) => {
         const amount = formatChf(settlement.amount, locale);

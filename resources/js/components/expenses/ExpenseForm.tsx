@@ -94,7 +94,13 @@ export function ExpenseForm({
                         <FieldError message={errors.spent_on} />
 
                         <ExpenseFields
-                            members={members}
+                            // Former members only where they already are, so the expense can still be corrected.
+                            members={members.filter(
+                                (member) =>
+                                    member.active ||
+                                    member.id === expense?.paid_by ||
+                                    participants?.includes(member.id),
+                            )}
                             categories={categories}
                             category={expense?.category}
                             paidBy={expense?.paid_by}

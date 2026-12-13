@@ -1,5 +1,5 @@
-use app::models::User;
-use laravel::model::create;
+use app::models::{Household, Membership, Role, User};
+use laravel::model::{create, joined};
 use laravel::testing::prelude::*;
 
 #[laravel::test]
@@ -189,6 +189,116 @@ async fn unknown_themes_and_languages_are_rejected(app: Application) -> laravel:
         .assert_invalid(&["theme", "locale"]);
 
     app.assert_database_has("users", json!({ "id": user.id, "theme": null, "locale": null }))
+        .await;
+
+    Ok(())
+}
+
+// --- Delete the account -------------------------------------------------------
+
+#[laravel::test]
+async fn deleting_the_account_needs_the_password(app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory() { password: "my-password" }).await?;
+
+    app.delete("/profile")
+        .acting_as(&user)
+        .form([("password", "wrong")])
+        .await
+        .assert_invalid_in("deleteAccount", &["password"]);
+
+    app.assert_database_has("users", json!({ "id": user.id, "deleted_at": null }))
+        .await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_deleted_account_is_anonymized_and_logged_out_everywhere(app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory() { password: "my-password" }).await?;
+    let login = [("email", user.email.as_str()), ("password", "my-password")];
+    let phone = app.post("/login").form(login).await;
+    let laptop = app.post("/login").form(login).await;
+
+    let deleted = app
+        .delete("/profile")
+        .with_cookies_from(&laptop)
+        .form([("password", "my-password")])
+        .await;
+    deleted.assert_redirect_to("/login");
+
+    let anonymized = User::find_or_fail(user.id).await?;
+    assert_eq!(anonymized.name, "");
+    assert_eq!(anonymized.email, format!("deleted-{}@users.invalid", user.id));
+    assert!(anonymized.deleted_at.is_some());
+    for device in [&deleted, &phone] {
+        app.get("/profile")
+            .with_cookies_from(device)
+            .await
+            .assert_redirect_to("/login");
+    }
+    app.post("/login").form(login).await.assert_invalid(&["email"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn deleting_the_account_leaves_shared_households_and_deletes_own_ones(app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory() { password: "my-password" }).await?;
+    let partner = User::factory().create().await?;
+    let shared = Household::factory().create().await?;
+    shared.members().attach(&user).await?;
+    shared
+        .members()
+        .attach((&partner, joined!(Membership { role: Role::Owner })))
+        .await?;
+    let own = Household::factory().create().await?;
+    own.members()
+        .attach((&user, joined!(Membership { role: Role::Owner })))
+        .await?;
+
+    app.get("/profile")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .has_count("account_households", 2);
+
+    app.delete("/profile")
+        .acting_as(&user)
+        .form([("password", "my-password")])
+        .await
+        .assert_redirect_to("/login");
+
+    assert!(!shared.has_member(&user).await?);
+    assert!(shared.has_member(&partner).await?);
+    app.assert_model_missing(&own).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_sole_owner_hands_over_before_deleting_the_account(app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory() { password: "my-password" }).await?;
+    let household = Household::factory().create().await?;
+    household
+        .members()
+        .attach((&user, joined!(Membership { role: Role::Owner })))
+        .await?;
+    household.members().attach(&User::factory().create().await?).await?;
+
+    app.get("/profile")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("account_households.0.outcome", "blocked");
+
+    app.delete("/profile")
+        .acting_as(&user)
+        .form([("password", "my-password")])
+        .await
+        .assert_invalid_in("deleteAccount", &["password"]);
+
+    assert!(household.has_member(&user).await?);
+    app.assert_database_has("users", json!({ "id": user.id, "deleted_at": null }))
         .await;
 
     Ok(())

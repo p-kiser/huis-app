@@ -1,7 +1,27 @@
-/** A household member as the expense forms need it. */
+import { useTranslation } from 'react-i18next';
+
+/** A household member as the expense pages need it, former members included. */
 export interface Member {
     id: number;
+    /** Empty for a deleted account. */
     name: string;
+    /** False for a former member: still named on old expenses, not offered for new ones. */
+    active: boolean;
+}
+
+/** A member's name; "Former member" for a deleted account, and with `markFormer` "(former)" for one who left. */
+export function useMemberName(): (member: Member | undefined, markFormer?: boolean) => string {
+    const { t } = useTranslation();
+
+    return (member, markFormer = false) => {
+        if (!member) {
+            return '?';
+        }
+        if (!member.name) {
+            return t('members.deletedAccount');
+        }
+        return markFormer && !member.active ? t('members.former', { name: member.name }) : member.name;
+    };
 }
 
 /** Today as `YYYY-MM-DD` in the browser's time zone (toISOString would be UTC). */
