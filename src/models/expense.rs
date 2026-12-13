@@ -133,6 +133,9 @@ pub struct Expense {
     pub category: Option<Category>,
     pub paid_by: i64,
     pub created_by: i64,
+    /// Who changed it last; `None` until someone changes it.
+    #[default]
+    pub updated_by: Option<i64>,
     /// The recurring expense this one was created from, if any.
     #[default]
     pub recurring_id: Option<i64>,

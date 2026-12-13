@@ -140,6 +140,8 @@
         "sharedBy": "Wer zahlt mit",
         "paidByOn": "{{name}} · {{date}}",
         "onlyFor": "für {{names}}",
+        "recordedBy": "erfasst von {{name}}",
+        "changedBy": "geändert von {{name}}",
         "confirmDelete": "Ausgabe wirklich löschen?",
         "balance": {
             "title": "Stand",

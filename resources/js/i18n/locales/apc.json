@@ -140,6 +140,8 @@
         "sharedBy": "مين بيشارك",
         "paidByOn": "{{name}} · {{date}}",
         "onlyFor": "لـ {{names}}",
+        "recordedBy": "تسجيل: {{name}}",
+        "changedBy": "تعديل: {{name}}",
         "confirmDelete": "أكيد بدك تمحي هالمصروف؟",
         "balance": {
             "title": "الحساب",

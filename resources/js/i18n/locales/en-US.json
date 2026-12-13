@@ -140,6 +140,8 @@
         "sharedBy": "Shared by",
         "paidByOn": "{{name}} · {{date}}",
         "onlyFor": "for {{names}}",
+        "recordedBy": "recorded by {{name}}",
+        "changedBy": "changed by {{name}}",
         "confirmDelete": "Really delete this expense?",
         "balance": {
             "title": "Balance",
