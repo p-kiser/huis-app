@@ -1,6 +1,6 @@
 mod support;
 
-use app::models::{Category, Expense, ExpenseKind, ExpensePart, User};
+use app::models::{Category, Expense, ExpenseKind, ExpensePart, Membership, User};
 use app::money::split_equally;
 use laravel::model::{create, joined};
 use laravel::testing::prelude::*;
@@ -41,7 +41,13 @@ async fn an_expense_is_stored_with_its_parts(_app: Application) -> laravel::Resu
 
 #[laravel::test]
 async fn splitting_between_nobody_is_a_server_error(_app: Application) -> laravel::Result<()> {
-    let expense = Expense::factory().create().await?;
+    let (household, user) = household_with_member().await?;
+    let expense = Expense::factory()
+        .for_(Expense::household, &household)
+        .for_(Expense::payer, &user)
+        .for_(Expense::creator, &user)
+        .create()
+        .await?;
 
     let error = expense.split_between(&[]).await.expect_err("nobody to split between");
 
@@ -80,9 +86,17 @@ async fn the_page_shows_the_households_expenses_and_members(app: Application) ->
     Expense::factory()
         .count(2)
         .for_(Expense::household, &household)
+        .for_(Expense::payer, &user)
+        .for_(Expense::creator, &user)
         .create()
         .await?;
-    Expense::factory().create().await?; // another household's expense
+    let (other, stranger) = household_with_member().await?;
+    Expense::factory()
+        .for_(Expense::household, &other)
+        .for_(Expense::payer, &stranger)
+        .for_(Expense::creator, &stranger)
+        .create()
+        .await?;
 
     app.get(format!("/{}/expenses", household.slug))
         .acting_as(&user)
@@ -387,7 +401,16 @@ async fn the_page_says_which_entries_are_editable(app: Application) -> laravel::
 async fn another_households_expense_cannot_be_changed_or_deleted(app: Application) -> laravel::Result<()> {
     let (household, user) = household_with_member().await?;
     let other = app::models::Household::factory().create().await?;
-    // Even recorded by the user: it belongs to a household they're not in.
+    other
+        .all_members()
+        .attach((
+            &user,
+            joined!(Membership {
+                left_at: laravel::now()
+            }),
+        ))
+        .await?;
+    // Even recorded by the user: it belongs to a household they've left.
     let expense = Expense::factory()
         .for_(Expense::household, &other)
         .for_(Expense::payer, &user)
@@ -549,7 +572,16 @@ async fn a_transfer_can_be_changed_but_not_as_an_expense(app: Application) -> la
 async fn another_households_transfer_cannot_be_changed(app: Application) -> laravel::Result<()> {
     let (household, user, partner) = couple().await?;
     let other = app::models::Household::factory().create().await?;
-    // Even paid by the user: it belongs to a household they're not in.
+    other
+        .all_members()
+        .attach((
+            &user,
+            joined!(Membership {
+                left_at: laravel::now()
+            }),
+        ))
+        .await?;
+    // Even paid by the user: it belongs to a household they've left.
     let foreign = create!(Expense::factory() {
         household: &other,
         kind: ExpenseKind::Transfer,
