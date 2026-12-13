@@ -41,8 +41,10 @@ async fn the_personal_list_shows_only_my_items(app: Application) -> laravel::Res
     create!(Item::factory() { household: &household, name: "Milch" }).await?;
     create!(Item::factory() { household: &household, name: "Socken", user_id: Some(me.id) }).await?;
     create!(Item::factory() { household: &household, name: "Kaffee", user_id: Some(someone_else.id) }).await?;
-    // My personal item in another household.
-    create!(Item::factory() { name: "Zahnpasta", user_id: Some(me.id) }).await?;
+    // My personal item in another household of mine.
+    let (other, _) = household_with_member().await?;
+    other.members().attach(&me).await?;
+    create!(Item::factory() { household: &other, name: "Zahnpasta", user_id: Some(me.id) }).await?;
 
     app.get(format!("/{}/lists/me", household.slug))
         .acting_as(&me)

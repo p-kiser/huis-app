@@ -1,7 +1,7 @@
 mod support;
 
-use app::models::{Expense, Household, RecurringExpense, User};
-use laravel::model::create;
+use app::models::{Expense, Household, Membership, RecurringExpense, User};
+use laravel::model::{create, joined};
 use laravel::testing::prelude::*;
 use laravel::time::{ToSpan, civil};
 
@@ -44,9 +44,17 @@ async fn the_page_lists_the_households_templates(app: Application) -> laravel::R
     let (household, user, _) = couple().await?;
     RecurringExpense::factory()
         .for_(RecurringExpense::household, &household)
+        .for_(RecurringExpense::payer, &user)
+        .for_(RecurringExpense::creator, &user)
         .create()
         .await?;
-    RecurringExpense::factory().create().await?; // another household's
+    let (other, stranger) = household_with_member().await?;
+    create!(RecurringExpense::factory() {
+        household: &other,
+        payer: &stranger,
+        creator: &stranger,
+    })
+    .await?;
 
     app.get(format!("/{}/expenses/recurring", household.slug))
         .acting_as(&user)
@@ -205,7 +213,17 @@ async fn only_creator_or_payer_can_change_a_template(app: Application) -> larave
 #[laravel::test]
 async fn another_households_templates_are_not_found(app: Application) -> laravel::Result<()> {
     let (household, user) = household_with_member().await?;
+    // A household the user has left: their template there stays, out of reach.
     let other = Household::factory().create().await?;
+    other
+        .all_members()
+        .attach((
+            &user,
+            joined!(Membership {
+                left_at: laravel::now()
+            }),
+        ))
+        .await?;
     let template = create!(RecurringExpense::factory() {
         household: &other,
         payer: &user,
