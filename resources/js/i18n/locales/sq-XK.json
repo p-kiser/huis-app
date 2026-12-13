@@ -140,6 +140,8 @@
         "sharedBy": "Kush merr pjesë",
         "paidByOn": "{{name}} · {{date}}",
         "onlyFor": "për {{names}}",
+        "recordedBy": "regjistruar nga {{name}}",
+        "changedBy": "ndryshuar nga {{name}}",
         "confirmDelete": "Ta fshij vërtet këtë shpenzim?",
         "balance": {
             "title": "Gjendja",

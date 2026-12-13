@@ -47,6 +47,8 @@ export interface Expense {
     category: string | null;
     paid_by: number;
     created_by: number;
+    /** Who changed it last; null until someone changes it. */
+    updated_by: number | null;
     /** The recurring expense it was created from. */
     recurring_id: number | null;
     /** Who shares the expense, each with their part (in Rappen). A transfer's only participant is its receiver. */

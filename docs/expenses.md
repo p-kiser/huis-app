@@ -6,6 +6,7 @@
 - Split: equal between participants
 - Transfer: expense of kind `transfer`, paid by the debtor, creditor as the only participant
 - Edit and delete: creator or payer only (`CreatorOrPayer`, `src/models/ownership.rs`)
+- List shows "recorded by" (creator ≠ payer) and "changed by" (`updated_by`, last editor ≠ creator)
 - Delete: final
 
 ## Money

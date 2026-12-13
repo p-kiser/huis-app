@@ -291,6 +291,37 @@ async fn the_creator_can_change_an_expense(app: Application) -> laravel::Result<
 }
 
 #[laravel::test]
+async fn the_list_shows_who_recorded_and_who_changed_an_expense(app: Application) -> laravel::Result<()> {
+    let (household, user, partner) = couple().await?;
+
+    // Recorded by the user, paid by the partner.
+    app.post(format!("/{}/expenses", household.slug))
+        .acting_as(&user)
+        .json(changed(&partner, &[user.id, partner.id]))
+        .await
+        .assert_redirect();
+    let expense = household.expenses().first().await?.expect("created");
+    assert_eq!(expense.created_by, user.id);
+    assert_eq!(expense.updated_by, None);
+
+    // The payer changes it.
+    app.put(format!("/{}/expenses/{}", household.slug, expense.id))
+        .acting_as(&partner)
+        .json(changed(&partner, &[partner.id]))
+        .await
+        .assert_redirect();
+
+    app.get(format!("/{}/expenses?month=2026-12", household.slug))
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("expenses.0.created_by", user.id)
+        .equals("expenses.0.updated_by", partner.id);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn changing_the_participants_replaces_the_parts(app: Application) -> laravel::Result<()> {
     let (household, user, partner) = couple().await?;
 
@@ -556,6 +587,8 @@ async fn a_transfer_can_be_changed_but_not_as_an_expense(app: Application) -> la
         .await
         .assert_redirect_contains(&format!("/{}/expenses?month=", household.slug));
     app.assert_database_has("expense_parts", json!({ "user_id": partner.id, "amount": 1250 }))
+        .await;
+    app.assert_database_has("expenses", json!({ "id": created.id, "updated_by": user.id }))
         .await;
 
     // The expense route doesn't turn a transfer into an expense.

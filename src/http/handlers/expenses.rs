@@ -228,6 +228,7 @@ pub async fn update(
             spent_on: input.spent_on,
             category: Some(input.category),
             paid_by: input.paid_by,
+            updated_by: user.id,
         })
         .await?;
 
@@ -287,6 +288,7 @@ pub async fn update_transfer(
             amount,
             spent_on: input.spent_on,
             paid_by: input.from,
+            updated_by: user.id,
         })
         .await?;
 

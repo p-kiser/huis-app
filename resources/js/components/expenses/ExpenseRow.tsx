@@ -33,6 +33,10 @@ export function ExpenseRow({
         !transfer && expense.participants.length !== everyone
             ? expense.participants.map((participant) => nameOf(participant.id)).join(', ')
             : null;
+    // Any member may record or change what others paid: say who, unless it was the payer.
+    const recordedBy = expense.created_by !== expense.paid_by ? nameOf(expense.created_by) : null;
+    const changedBy =
+        expense.updated_by !== null && expense.updated_by !== expense.created_by ? nameOf(expense.updated_by) : null;
 
     return (
         <li>
@@ -71,6 +75,8 @@ export function ExpenseRow({
                             ? `${t('expenses.transfer.title')} · ${date}`
                             : t('expenses.paidByOn', { name: nameOf(expense.paid_by), date })}
                         {sharedBy && ` · ${t('expenses.onlyFor', { names: sharedBy })}`}
+                        {recordedBy && ` · ${t('expenses.recordedBy', { name: recordedBy })}`}
+                        {changedBy && ` · ${t('expenses.changedBy', { name: changedBy })}`}
                     </p>
                 </div>
                 <span className={`tabular-nums ${transfer ? 'text-muted' : ''}`}>
