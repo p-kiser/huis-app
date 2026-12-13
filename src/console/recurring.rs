@@ -1,7 +1,7 @@
 use laravel::console::{Console, command};
 
+use crate::expenses::recurrence;
 use crate::models::RecurringExpense;
-use crate::recurrence;
 
 /// Create the due recurring expenses (runs every night, see `schedule` in mod.rs).
 /// Safe to run again: it only creates what wasn't created yet. A template that fails is

@@ -4,72 +4,13 @@ use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::time::civil;
-use laravel::validation::{Field, RuleError, ValidationRule};
-use serde::Serialize;
 
-use crate::balances::{household_balances, settle};
+use crate::expenses::balances::{household_balances, settle};
+use crate::expenses::members::{eligible, members_of, sharing};
+use crate::expenses::money::{Amount, parse_chf};
+use crate::expenses::month::Month;
+use crate::expenses::recurrence;
 use crate::models::{Category, CreatorOrPayer, Expense, ExpenseKind, ExpensePolicy, Household, User};
-use crate::money::parse_chf;
-use crate::month::Month;
-use crate::recurrence;
-
-/// A member as the expense pages need it: for names in the list, "paid by" and "who shares".
-#[derive(Serialize)]
-pub struct Member {
-    pub id: i64,
-    /// Empty for a deleted account.
-    pub name: String,
-    /// False for a former member: still named on old expenses, not offered for new ones.
-    pub active: bool,
-}
-
-/// The household's members, former ones included.
-pub async fn members_of(household: &Household) -> laravel::Result<Vec<Member>> {
-    Ok(household
-        .all_members()
-        .joined()
-        .get()
-        .await?
-        .into_iter()
-        .map(|member| Member {
-            id: member.id,
-            active: member.join.left_at.is_none(),
-            name: member.model.name,
-        })
-        .collect())
-}
-
-/// Who may pay or share an expense: the active members, and on an existing expense also
-/// the former members already on it (so it can still be corrected).
-async fn eligible(household: &Household, existing: Option<&Expense>) -> laravel::Result<Vec<User>> {
-    let mut on_it = Vec::new();
-    if let Some(expense) = existing {
-        on_it.push(expense.paid_by);
-        on_it.extend(expense.participants().get().await?.iter().map(|user| user.id));
-    }
-
-    Ok(household
-        .all_members()
-        .joined()
-        .get()
-        .await?
-        .into_iter()
-        .filter(|member| member.join.left_at.is_none() || on_it.contains(&member.id))
-        .map(|member| member.model)
-        .collect())
-}
-
-/// An amount as people type it (`12,50`, `1'234.50`); see `money::parse_chf`.
-pub struct Amount;
-
-impl ValidationRule for Amount {
-    async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
-        match field.value.and_then(|value| value.as_str()).map(parse_chf) {
-            Some(Ok(_)) => Ok(()),
-            _ => Err(field.reject("errors.expense.amount")),
-        }
-    }
-}
 
 /// Messages are translation keys (resources/js/i18n/locales); the frontend translates them.
 #[laravel::input]
@@ -181,8 +122,7 @@ pub async fn store(
     household: Household,
     Valid(input): Valid<ExpenseInput>,
 ) -> laravel::Result<Redirect> {
-    let members = eligible(&household, None).await?;
-    let (amount, participants) = amount_and_participants(members, &input.amount, input.paid_by, &input.participants)?;
+    let (amount, participants) = amount_and_participants(&input, eligible(&household, None).await?)?;
 
     // The expense and its parts are saved together or not at all.
     db::transaction(async |_| {
@@ -218,8 +158,7 @@ pub async fn update(
         laravel::abort!(404);
     }
 
-    let members = eligible(&household, Some(&expense)).await?;
-    let (amount, participants) = amount_and_participants(members, &input.amount, input.paid_by, &input.participants)?;
+    let (amount, participants) = amount_and_participants(&input, eligible(&household, Some(&expense)).await?)?;
 
     db::transaction(async |_| {
         update!(expense {
@@ -314,46 +253,15 @@ pub async fn destroy(
     to_month(&household, spent_on)
 }
 
-/// Aborts with 422 unless every id is one of `members`. The forms only offer members,
-/// so anything else is a tampered request and gets no friendly message.
-pub(crate) fn require_members(members: &[User], ids: impl IntoIterator<Item = i64>) -> laravel::Result<()> {
-    for id in ids {
-        if !members.iter().any(|member| member.id == id) {
-            laravel::abort!(422);
-        }
-    }
-
-    Ok(())
-}
-
-/// An amount the `Amount` rule already accepted, in Rappen (422 if it somehow isn't one).
-pub(crate) fn validated_amount(amount: &str) -> laravel::Result<i64> {
-    let Ok(rappen) = parse_chf(amount) else {
+/// The amount in Rappen and the members sharing the expense. The forms only offer
+/// eligible members, so anyone else is a tampered request: 422, no friendly message.
+fn amount_and_participants(input: &ExpenseInput, eligible: Vec<User>) -> laravel::Result<(i64, Vec<User>)> {
+    let Some(participants) = sharing(eligible, input.paid_by, &input.participants) else {
         laravel::abort!(422);
     };
 
-    Ok(rappen)
-}
-
-/// The amount in Rappen and the members sharing an expense (payer and participants
-/// checked to be members).
-pub(crate) fn amount_and_participants(
-    members: Vec<User>,
-    amount: &str,
-    paid_by: i64,
-    participant_ids: &[i64],
-) -> laravel::Result<(i64, Vec<User>)> {
-    require_members(
-        &members,
-        std::iter::once(paid_by).chain(participant_ids.iter().copied()),
-    )?;
-
-    let participants = members
-        .into_iter()
-        .filter(|member| participant_ids.contains(&member.id))
-        .collect();
-
-    Ok((validated_amount(amount)?, participants))
+    // The `Amount` rule accepted it already.
+    Ok((parse_chf(&input.amount)?, participants))
 }
 
 /// The amount in Rappen and the receiver of a transfer between two different members.
@@ -374,5 +282,5 @@ async fn transfer_amount_and_receiver(input: &TransferInput, household: &Househo
         .expect("one of the two parties")
         .model;
 
-    Ok((validated_amount(&input.amount)?, receiver))
+    Ok((parse_chf(&input.amount)?, receiver))
 }

@@ -15,7 +15,7 @@
 - Currency: CHF (`currency` column for later)
 - Input: `12`, `12.5`, `12,50`, `1'234.50`; separators only between groups of three
 - Maximum: CHF 1'000'000
-- Split (`split_equally`, `src/money.rs`):
+- Split (`split_equally`, `src/expenses/money.rs`):
   - whole Rappen
   - remainder (≤ n−1 Rappen) one each: payer first, then by user ID
   - parts always sum to the amount
@@ -26,7 +26,7 @@
 - Balance = paid − own parts, over all expenses and transfers
 - Positive: others owe you
 - Sum over a household: 0
-- Never stored; computed in SQL per request (`household_balances`, `src/balances.rs`)
+- Never stored; computed in SQL per request (`household_balances`, `src/expenses/balances.rs`)
 - Settle-up suggestions (`settle`):
   - largest debtor pays largest creditor, repeated
   - at most n−1 payments

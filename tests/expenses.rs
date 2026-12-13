@@ -1,7 +1,7 @@
 mod support;
 
+use app::expenses::money::split_equally;
 use app::models::{Category, Expense, ExpenseKind, ExpensePart, Membership, User};
-use app::money::split_equally;
 use laravel::model::{create, joined};
 use laravel::testing::prelude::*;
 
@@ -676,7 +676,7 @@ async fn the_page_shows_one_month_and_the_balance_over_all(app: Application) -> 
 #[laravel::test]
 async fn without_a_valid_month_the_current_one_is_shown(app: Application) -> laravel::Result<()> {
     let (household, user, _) = couple().await?;
-    let current = app::month::Month::of(app::recurrence::today()?).to_string();
+    let current = app::expenses::month::Month::of(app::expenses::recurrence::today()?).to_string();
 
     for query in ["", "?month=2026-13", "?month=nonsense"] {
         app.get(format!("/{}/expenses{query}", household.slug))

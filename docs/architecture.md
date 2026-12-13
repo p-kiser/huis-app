@@ -30,7 +30,7 @@ Browser ──HTTPS──▶ Caddy ──HTTP──▶ huis-app ──▶ Postgr
 | `src/http/handlers/` | one module per resource; `index`, `store`, `update`, `destroy` |
 | `src/http/middleware/` | membership, CSP, shared Inertia props |
 | `src/models/` | models, factories, policies |
-| `src/money.rs`, `src/balances.rs`, `src/recurrence.rs`, `src/month.rs` | domain logic, pure functions |
+| `src/expenses/` | expense domain: `money`, `balances`, `month`, `recurrence` (pure functions), `members` (who may pay or share) |
 | `src/console/` | console commands, schedule |
 | `database/migrations/` | forward-only migrations |
 
