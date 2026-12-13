@@ -1,15 +1,26 @@
-import { Form } from '@inertiajs/react';
+import { Form, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 
 import { FieldError } from '../../components/FieldError';
 import { Button } from '../../components/Button';
+import { useServerMessage } from '../../i18n/serverMessages';
+import type { SharedProps } from '../../types';
 
 export default function Login() {
+    const { status } = usePage<SharedProps>().props;
     const { t } = useTranslation();
+    const serverMessage = useServerMessage();
 
     return (
         <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-4 text-fg">
             <h1 className="font-fancy text-2xl font-semibold">{t('auth.title')}</h1>
+
+            {/* E.g. after deleting the account. */}
+            {status && (
+                <p role="status" className="rounded bg-surface px-3 py-2 text-sm">
+                    {serverMessage(status)}
+                </p>
+            )}
 
             <Form
                 action="/login"

@@ -21,6 +21,7 @@ pub fn routes(route: &mut Router) {
         route.put("/profile", profile::update_name);
         route.put("/profile/password", profile::update_password);
         route.put("/profile/preferences", profile::update_preferences);
+        route.delete("/profile", profile::destroy);
 
         // Everything of a household. ensure_member answers 404 to non-members, and
         // scope_bindings makes every `{record}` in these routes belong to `{household}`

@@ -28,7 +28,18 @@
         "newPassword": "Neues Passwort (mind. 8 Zeichen)",
         "confirmPassword": "Neues Passwort wiederholen",
         "changePassword": "Passwort ändern",
-        "passwordSaved": "Passwort geändert."
+        "passwordSaved": "Passwort geändert.",
+        "deleteTitle": "Konto löschen",
+        "deleteHint": "Name und E-Mail-Adresse werden entfernt. Ausgaben bleiben, als «Ehemaliges Mitglied».",
+        "outcome": {
+            "deleted": "{{name}}: wird gelöscht (einziges Mitglied)",
+            "left": "{{name}}: wird verlassen",
+            "blocked": "{{name}}: zuerst jemand anderen zum Admin machen"
+        },
+        "openBalance": "Offener Stand: {{amount}}",
+        "deletePassword": "Passwort zum Bestätigen",
+        "deleteAccount": "Konto endgültig löschen",
+        "deleted": "Dein Konto wurde gelöscht."
     },
     "household": {
         "settings": "Haushalt verwalten",
@@ -302,7 +313,8 @@
             "passwordWeak": "Das neue Passwort braucht mindestens 8 Zeichen.",
             "passwordMismatch": "Die beiden neuen Passwörter stimmen nicht überein.",
             "theme": "Dieses Design gibt es nicht.",
-            "locale": "Diese Sprache gibt es nicht."
+            "locale": "Diese Sprache gibt es nicht.",
+            "soleOwner": "Du bist einziger Admin eines Haushalts mit weiteren Mitgliedern. Zuerst jemand anderen zum Admin machen."
         },
         "household": {
             "nameRequired": "Bitte einen Namen eingeben.",

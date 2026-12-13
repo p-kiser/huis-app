@@ -28,7 +28,18 @@
         "newPassword": "New password (at least 8 characters)",
         "confirmPassword": "Repeat new password",
         "changePassword": "Change password",
-        "passwordSaved": "Password changed."
+        "passwordSaved": "Password changed.",
+        "deleteTitle": "Delete account",
+        "deleteHint": "Name and email address are removed. Expenses stay, as “Former member”.",
+        "outcome": {
+            "deleted": "{{name}}: deleted (only member)",
+            "left": "{{name}}: left",
+            "blocked": "{{name}}: make someone else admin first"
+        },
+        "openBalance": "Open balance: {{amount}}",
+        "deletePassword": "Password to confirm",
+        "deleteAccount": "Delete account for good",
+        "deleted": "Your account was deleted."
     },
     "household": {
         "settings": "Manage household",
@@ -302,7 +313,8 @@
             "passwordWeak": "The new password needs at least 8 characters.",
             "passwordMismatch": "The two new passwords don't match.",
             "theme": "This theme doesn't exist.",
-            "locale": "This language doesn't exist."
+            "locale": "This language doesn't exist.",
+            "soleOwner": "You're the only admin of a household with other members. Make someone else admin first."
         },
         "household": {
             "nameRequired": "Please enter a name.",

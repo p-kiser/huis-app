@@ -28,7 +28,18 @@
         "newPassword": "Fjalëkalimi i ri (së paku 8 shenja)",
         "confirmPassword": "Përsërite fjalëkalimin e ri",
         "changePassword": "Ndrysho fjalëkalimin",
-        "passwordSaved": "Fjalëkalimi u ndryshua."
+        "passwordSaved": "Fjalëkalimi u ndryshua.",
+        "deleteTitle": "Fshij llogarinë",
+        "deleteHint": "Emri dhe adresa e email-it hiqen. Shpenzimet mbeten, si «Ish-anëtar».",
+        "outcome": {
+            "deleted": "{{name}}: fshihet (anëtari i vetëm)",
+            "left": "{{name}}: del",
+            "blocked": "{{name}}: së pari bëje dikë tjetër admin"
+        },
+        "openBalance": "Gjendja e hapur: {{amount}}",
+        "deletePassword": "Fjalëkalimi për konfirmim",
+        "deleteAccount": "Fshij llogarinë përgjithmonë",
+        "deleted": "Llogaria jote u fshi."
     },
     "household": {
         "settings": "Menaxho shtëpinë",
@@ -302,7 +313,8 @@
             "passwordWeak": "Fjalëkalimi i ri duhet të ketë së paku 8 shenja.",
             "passwordMismatch": "Dy fjalëkalimet e reja nuk përputhen.",
             "theme": "Ky dizajn nuk ekziston.",
-            "locale": "Kjo gjuhë nuk ekziston."
+            "locale": "Kjo gjuhë nuk ekziston.",
+            "soleOwner": "Je admini i vetëm i një shtëpie me anëtarë të tjerë. Së pari bëje dikë tjetër admin."
         },
         "household": {
             "nameRequired": "Shkruaj një emër.",
