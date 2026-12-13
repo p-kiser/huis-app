@@ -148,7 +148,7 @@ pub async fn destroy(
 
 /// The amount in Rappen and the participating members (see `expenses::amount_and_participants`).
 async fn checked(input: &RecurringInput, household: &Household) -> laravel::Result<(i64, Vec<User>)> {
-    let members = household.users().get().await?;
+    let members = household.members().get().await?;
 
     amount_and_participants(members, &input.amount, input.paid_by, &input.participants)
 }

@@ -7,7 +7,9 @@ mod recurring_expense;
 mod user;
 
 pub use expense::{Category, Expense, ExpenseFactory, ExpenseKind, ExpensePart, ExpensePolicy};
-pub use household::{Household, HouseholdFactory, Membership, slug_problem, slugify};
+pub use household::{
+    Household, HouseholdFactory, HouseholdPolicy, LeaveProblem, Membership, Role, slug_problem, slugify,
+};
 pub use item::{Item, ItemFactory, ItemPolicy};
 pub use note::{Note, NoteColor, NoteFactory};
 pub use ownership::{CreatorOrPayer, creator_or_payer};

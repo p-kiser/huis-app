@@ -1,8 +1,18 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Check, ChevronDown, LogOut, NotebookPen, ShoppingCart, UserRound, Wallet, WifiOff } from 'lucide-react';
+import {
+    Check,
+    ChevronDown,
+    LogOut,
+    NotebookPen,
+    Settings,
+    ShoppingCart,
+    UserRound,
+    Wallet,
+    WifiOff,
+} from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { languages, useLanguage } from '../i18n';
@@ -105,14 +115,13 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     );
 }
 
-/** The current household; a dropdown to the others when there is more than one. */
+/** The current household; a dropdown to its settings and to the other households. */
 function HouseholdSwitcher({ current, households }: { current: HouseholdLink; households: HouseholdLink[] }) {
     const others = households.filter((household) => household.slug !== current.slug);
     const menu = useDismiss();
-
-    if (others.length === 0) {
-        return <span className="font-fancy font-semibold">{current.name}</span>;
-    }
+    const { t } = useTranslation();
+    // The layout stays mounted, so close the dropdown ourselves.
+    const close = (event: MouseEvent<Element>) => event.currentTarget.closest('details')?.removeAttribute('open');
 
     return (
         <details ref={menu} className="relative">
@@ -125,14 +134,23 @@ function HouseholdSwitcher({ current, households }: { current: HouseholdLink; ho
                     <li key={household.slug}>
                         <Link
                             href={`/${household.slug}/lists`}
-                            // The layout stays mounted, so close the dropdown ourselves.
-                            onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}
+                            onClick={close}
                             className="block px-4 py-2 hover:bg-surface-muted"
                         >
                             {household.name}
                         </Link>
                     </li>
                 ))}
+                <li className={others.length > 0 ? 'border-t border-border' : ''}>
+                    <Link
+                        href={`/${current.slug}/settings`}
+                        onClick={close}
+                        className="flex items-center gap-2 px-4 py-2 hover:bg-surface-muted"
+                    >
+                        <Settings className="size-4" aria-hidden />
+                        {t('household.settings')}
+                    </Link>
+                </li>
             </ul>
         </details>
     );

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Expense, Member, Settlement } from '../../lib/expenses';
-import { receiverOf, today } from '../../lib/expenses';
+import { receiverOf, today, useMemberName } from '../../lib/expenses';
 import { rappenToInput } from '../../lib/money';
 import type { HouseholdLink, SharedProps } from '../../types';
 import { Dialog, FormFooter, fieldClass, labelClass } from '../Dialog';
@@ -33,11 +33,11 @@ export function TransferForm({
     const preset = editing && 'preset' in editing ? editing.preset : null;
 
     // Defaults: the transfer's values, else the suggestion, else "me to the first other member".
-    const initialFrom = transfer?.paid_by ?? preset?.from ?? user?.id ?? members[0]?.id ?? 0;
+    const initialFrom = transfer?.paid_by ?? preset?.from ?? user?.id ?? 0;
     const initialTo =
         (transfer && receiverOf(transfer)) ||
         preset?.to ||
-        members.find((member) => member.id !== initialFrom)?.id ||
+        members.find((member) => member.active && member.id !== initialFrom)?.id ||
         0;
     const amount = transfer?.amount ?? preset?.amount;
     const action = transfer ? `/${household.slug}/transfers/${transfer.id}` : `/${household.slug}/transfers`;
@@ -57,7 +57,14 @@ export function TransferForm({
                     <fieldset disabled={!online} className="flex flex-col gap-3 disabled:opacity-50">
                         <h2 className="font-semibold">{heading}</h2>
 
-                        <FromTo members={members} initialFrom={initialFrom} initialTo={initialTo} />
+                        <FromTo
+                            // Former members only to settle up with them (a suggestion or the transfer itself).
+                            members={members.filter(
+                                (member) => member.active || member.id === initialFrom || member.id === initialTo,
+                            )}
+                            initialFrom={initialFrom}
+                            initialTo={initialTo}
+                        />
 
                         <div className="flex gap-3">
                             <label className={`${labelClass} flex-1`}>
@@ -109,6 +116,7 @@ function FromTo({ members, initialFrom, initialTo }: { members: Member[]; initia
     const [from, setFrom] = useState(initialFrom);
     const [to, setTo] = useState(initialTo);
     const { t } = useTranslation();
+    const memberName = useMemberName();
 
     const changeFrom = (id: number) => {
         setFrom(id);
@@ -130,7 +138,7 @@ function FromTo({ members, initialFrom, initialTo }: { members: Member[]; initia
                 >
                     {members.map((member) => (
                         <option key={member.id} value={member.id}>
-                            {member.name}
+                            {memberName(member, true)}
                         </option>
                     ))}
                 </select>
@@ -147,7 +155,7 @@ function FromTo({ members, initialFrom, initialTo }: { members: Member[]; initia
                         .filter((member) => member.id !== from)
                         .map((member) => (
                             <option key={member.id} value={member.id}>
-                                {member.name}
+                                {memberName(member, true)}
                             </option>
                         ))}
                 </select>

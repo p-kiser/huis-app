@@ -30,6 +30,41 @@
         "changePassword": "Ndrysho fjalëkalimin",
         "passwordSaved": "Fjalëkalimi u ndryshua."
     },
+    "household": {
+        "settings": "Menaxho shtëpinë",
+        "title": "Shtëpia",
+        "back": "Prapa",
+        "name": "Emri",
+        "members": "Anëtarët",
+        "you": "ti",
+        "roles": {
+            "owner": "Admin",
+            "member": "Anëtar"
+        },
+        "makeOwner": "Bëje admin",
+        "makeMember": "Hiqi të drejtat e adminit",
+        "remove": "Largo",
+        "leave": "Dil nga shtëpia",
+        "confirmLeave": "Të dalësh nga «{{household}}»?",
+        "confirmRemove": "Ta largosh {{name}} nga «{{household}}»?",
+        "consequences": {
+            "access": "Nuk ka më qasje te listat, shënimet dhe shpenzimet.",
+            "owed": "Gjendja: i takojnë edhe {{amount}}. Mbetet siç është.",
+            "owes": "Gjendja: ka borxh edhe {{amount}}. Mbetet siç është.",
+            "personalList": "Lista personale fshihet.",
+            "recurring": "Shpenzimet e përsëritura fshihen: {{titles}}"
+        },
+        "deleteTitle": "Fshij shtëpinë",
+        "deleteHint": "Fshin përgjithmonë të gjitha listat, shënimet dhe shpenzimet. Shkruaj emrin për ta konfirmuar:",
+        "renamed": "Emri u ruajt.",
+        "deleted": "Shtëpia u fshi.",
+        "left": "Dole nga shtëpia.",
+        "memberRemoved": "Anëtari u largua."
+    },
+    "members": {
+        "former": "{{name}} (ish-anëtar)",
+        "deletedAccount": "Ish-anëtar"
+    },
     "themes": {
         "hell": "E çelët",
         "fancy": "Fancy",
@@ -268,6 +303,15 @@
             "passwordMismatch": "Dy fjalëkalimet e reja nuk përputhen.",
             "theme": "Ky dizajn nuk ekziston.",
             "locale": "Kjo gjuhë nuk ekziston."
+        },
+        "household": {
+            "nameRequired": "Shkruaj një emër.",
+            "nameTooLong": "Më së shumti 100 shenja.",
+            "confirmName": "Emri nuk përputhet.",
+            "ownersOnly": "Këtë mund ta bëjnë vetëm adminët.",
+            "onlyMember": "Je anëtari i vetëm. Fshije shtëpinë në vend të kësaj.",
+            "lastOwner": "Shtëpia ka nevojë për një admin. Së pari bëje dikë tjetër admin.",
+            "role": "Ky rol nuk ekziston."
         }
     }
 }

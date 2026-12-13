@@ -30,6 +30,41 @@
         "changePassword": "Passwort ändern",
         "passwordSaved": "Passwort geändert."
     },
+    "household": {
+        "settings": "Haushalt verwalten",
+        "title": "Haushalt",
+        "back": "Zurück",
+        "name": "Name",
+        "members": "Mitglieder",
+        "you": "du",
+        "roles": {
+            "owner": "Admin",
+            "member": "Mitglied"
+        },
+        "makeOwner": "Zum Admin machen",
+        "makeMember": "Admin-Rechte entfernen",
+        "remove": "Entfernen",
+        "leave": "Haushalt verlassen",
+        "confirmLeave": "«{{household}}» verlassen?",
+        "confirmRemove": "{{name}} aus «{{household}}» entfernen?",
+        "consequences": {
+            "access": "Kein Zugriff mehr auf Listen, Notizen und Ausgaben.",
+            "owed": "Stand: bekommt noch {{amount}}. Bleibt bestehen.",
+            "owes": "Stand: schuldet noch {{amount}}. Bleibt bestehen.",
+            "personalList": "Persönliche Liste wird gelöscht.",
+            "recurring": "Wiederkehrende Ausgaben werden gelöscht: {{titles}}"
+        },
+        "deleteTitle": "Haushalt löschen",
+        "deleteHint": "Löscht alle Listen, Notizen und Ausgaben endgültig. Zum Bestätigen den Namen eingeben:",
+        "renamed": "Name gespeichert.",
+        "deleted": "Haushalt gelöscht.",
+        "left": "Du hast den Haushalt verlassen.",
+        "memberRemoved": "Mitglied entfernt."
+    },
+    "members": {
+        "former": "{{name}} (ehemalig)",
+        "deletedAccount": "Ehemaliges Mitglied"
+    },
     "themes": {
         "hell": "Hell",
         "fancy": "Fancy",
@@ -268,6 +303,15 @@
             "passwordMismatch": "Die beiden neuen Passwörter stimmen nicht überein.",
             "theme": "Dieses Design gibt es nicht.",
             "locale": "Diese Sprache gibt es nicht."
+        },
+        "household": {
+            "nameRequired": "Bitte einen Namen eingeben.",
+            "nameTooLong": "Höchstens 100 Zeichen.",
+            "confirmName": "Der Name stimmt nicht.",
+            "ownersOnly": "Das können nur Admins.",
+            "onlyMember": "Du bist das einzige Mitglied. Lösche den Haushalt stattdessen.",
+            "lastOwner": "Der Haushalt braucht einen Admin. Zuerst jemand anderen zum Admin machen.",
+            "role": "Diese Rolle gibt es nicht."
         }
     }
 }

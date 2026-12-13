@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { intlLocale } from '../../i18n';
 import { categoryIcon } from '../../lib/categories';
-import { asDate, receiverOf } from '../../lib/expenses';
+import { asDate, receiverOf, useMemberName } from '../../lib/expenses';
 import type { Expense, Member } from '../../lib/expenses';
 import { formatChf } from '../../lib/money';
 
@@ -21,14 +21,16 @@ export function ExpenseRow({
 }) {
     const { t } = useTranslation();
     const locale = intlLocale();
-    const nameOf = (id: number) => members.find((member) => member.id === id)?.name ?? '?';
+    const memberName = useMemberName();
+    const nameOf = (id: number) => memberName(members.find((member) => member.id === id));
 
     const transfer = expense.kind === 'transfer';
     const Icon = transfer ? ArrowRightLeft : categoryIcon(expense.category);
     const date = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(asDate(expense.spent_on));
     // Only worth mentioning when not everyone shares it.
+    const everyone = members.filter((member) => member.active).length;
     const sharedBy =
-        !transfer && expense.participants.length < members.length
+        !transfer && expense.participants.length !== everyone
             ? expense.participants.map((participant) => nameOf(participant.id)).join(', ')
             : null;
 

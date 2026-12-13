@@ -11,7 +11,7 @@ use support::household_with_member;
 async fn an_expense_is_stored_with_its_parts(_app: Application) -> laravel::Result<()> {
     let (household, user) = household_with_member().await?;
     let partner = User::factory().create().await?;
-    household.users().attach(&partner).await?;
+    household.members().attach(&partner).await?;
 
     let expense = Expense::factory()
         .for_(Expense::household, &household)
@@ -58,7 +58,7 @@ async fn splitting_between_nobody_is_a_server_error(_app: Application) -> larave
 async fn couple() -> laravel::Result<(app::models::Household, User, User)> {
     let (household, user) = household_with_member().await?;
     let partner = User::factory().create().await?;
-    household.users().attach(&partner).await?;
+    household.members().attach(&partner).await?;
 
     Ok((household, user, partner))
 }
@@ -649,6 +649,93 @@ async fn the_receiver_cannot_change_a_transfer(app: Application) -> laravel::Res
 
     app.assert_database_has("expenses", json!({ "id": created.id, "amount": 1000 }))
         .await;
+
+    Ok(())
+}
+
+// --- Former members -----------------------------------------------------------
+
+#[laravel::test]
+async fn former_members_stay_on_the_page_but_not_on_new_expenses(app: Application) -> laravel::Result<()> {
+    let (household, user, partner) = couple().await?;
+    let third = User::factory().create().await?;
+    household.members().attach(&third).await?;
+    household.remove(&partner).await?;
+
+    app.get(format!("/{}/expenses", household.slug))
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .has_count("members", 3);
+
+    app.post(format!("/{}/expenses", household.slug))
+        .acting_as(&user)
+        .json(changed(&user, &[user.id, partner.id]))
+        .await
+        .assert_status(422);
+    app.post(format!("/{}/expenses", household.slug))
+        .acting_as(&user)
+        .json(changed(&partner, &[user.id]))
+        .await
+        .assert_status(422);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_expense_keeps_its_former_member_when_changed(app: Application) -> laravel::Result<()> {
+    let (household, user, partner) = couple().await?;
+    app.post(format!("/{}/expenses", household.slug))
+        .acting_as(&user)
+        .json(changed(&user, &[user.id, partner.id]))
+        .await;
+    let expense = household.expenses().first().await?.expect("created");
+    household.members().attach(&User::factory().create().await?).await?;
+    household.remove(&partner).await?;
+
+    app.put(format!("/{}/expenses/{}", household.slug, expense.id))
+        .acting_as(&user)
+        .json(json!({
+            "title": "Coop",
+            "amount": "50",
+            "spent_on": "2026-12-06",
+            "category": "food.groceries",
+            "paid_by": user.id,
+            "participants": [user.id, partner.id],
+        }))
+        .await
+        .assert_redirect();
+
+    app.assert_database_has(
+        "expense_parts",
+        json!({ "expense_id": expense.id, "user_id": partner.id, "amount": 2500 }),
+    )
+    .await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_former_member_can_be_paid_back(app: Application) -> laravel::Result<()> {
+    let (household, user, partner) = couple().await?;
+    let third = User::factory().create().await?;
+    household.members().attach(&third).await?;
+    household.remove(&partner).await?;
+    household.remove(&third).await?;
+
+    app.post(format!("/{}/transfers", household.slug))
+        .acting_as(&user)
+        .json(transfer(&user, &partner, "10"))
+        .await
+        .assert_redirect();
+    // Not between two former members, though.
+    app.post(format!("/{}/transfers", household.slug))
+        .acting_as(&user)
+        .json(transfer(&third, &partner, "10"))
+        .await
+        .assert_status(422);
+
+    app.assert_database_count("expenses", 1).await;
 
     Ok(())
 }

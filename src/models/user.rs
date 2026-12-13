@@ -55,12 +55,17 @@ pub struct User {
     #[default]
     #[serde(skip_serializing)]
     pub locale: Option<Locale>,
+    /// Set when the account was deleted; the row stays, anonymized.
+    #[default]
+    #[serde(skip_serializing)]
+    pub deleted_at: Option<Timestamp>,
     #[serde(skip_serializing)]
     pub created_at: Timestamp,
     #[serde(skip_serializing)]
     pub updated_at: Timestamp,
 
-    #[belongs_to_many]
+    /// The households the user is an active member of.
+    #[belongs_to_many(filter = Membership::left_at.is_null())]
     pub households: BelongsToMany<Household, Membership>,
 }
 

@@ -1,5 +1,9 @@
-use laravel::model::{BelongsToMany, Faker, HasMany, IntoCreate, create, factory, join_row, model};
+use laravel::auth::{Access, policy};
+use laravel::db;
+use laravel::model::{BelongsToMany, Faker, HasMany, IntoCreate, create, factory, join_row, joined, model};
+use laravel::prelude::*;
 use laravel::time::Timestamp;
+use serde::{Deserialize, Serialize};
 
 use crate::models::{Expense, Item, Note, RecurringExpense, User};
 
@@ -12,8 +16,12 @@ pub struct Household {
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
+    /// The active members: everything of the household is theirs.
+    #[belongs_to_many(filter = Membership::left_at.is_null())]
+    pub members: BelongsToMany<User, Membership>,
+    /// Former members too: their names stay on the expenses they shared.
     #[belongs_to_many]
-    pub users: BelongsToMany<User, Membership>,
+    pub all_members: BelongsToMany<User, Membership>,
     #[has_many]
     pub items: HasMany<Item>,
     #[has_many]
@@ -25,20 +33,150 @@ pub struct Household {
 }
 
 impl Household {
-    /// Whether `user` belongs to this household.
-    pub async fn has_member(&self, user: &User) -> laravel::Result<bool> {
-        let member = self.users().query().filter(User::id.eq(user.id)).first().await?;
+    /// `user`'s membership, if they're an active member.
+    pub async fn membership_of(&self, user: &User) -> laravel::Result<Option<Membership>> {
+        Ok(self.members().joined().find(user.id).await?.map(|member| member.join))
+    }
 
-        Ok(member.is_some())
+    /// Whether `user` is an active member.
+    pub async fn has_member(&self, user: &User) -> laravel::Result<bool> {
+        Ok(self.membership_of(user).await?.is_some())
+    }
+
+    /// Whether `user` is an active member with the owner role.
+    pub async fn is_owned_by(&self, user: &User) -> laravel::Result<bool> {
+        Ok(self
+            .membership_of(user)
+            .await?
+            .is_some_and(|membership| membership.role == Role::Owner))
+    }
+
+    /// Why `member` can't leave, if they can't.
+    pub async fn leave_problem(&self, member: &User) -> laravel::Result<Option<LeaveProblem>> {
+        if self.members().count().await? == 1 {
+            return Ok(Some(LeaveProblem::OnlyMember));
+        }
+        if self.is_owned_by(member).await? && self.owner_count().await? == 1 {
+            return Ok(Some(LeaveProblem::LastOwner));
+        }
+
+        Ok(None)
+    }
+
+    pub async fn owner_count(&self) -> laravel::Result<u64> {
+        self.members()
+            .query()
+            .filter(Membership::role.eq(Role::Owner))
+            .count()
+            .await
+    }
+
+    /// Ends `member`'s membership. The expenses they shared stay, so no balance changes.
+    /// What only concerns them goes: their personal list, and their part in recurring
+    /// expenses (templates they pay, or that nobody shares anymore, are deleted).
+    pub async fn remove(&self, member: &User) -> laravel::Result<()> {
+        db::transaction(async |_| {
+            self.members()
+                .update_join_row(
+                    member,
+                    joined!(Membership {
+                        left_at: laravel::now()
+                    }),
+                )
+                .await?;
+
+            self.items().filter(Item::user_id.eq(member.id)).delete().await?;
+
+            self.recurring_expenses()
+                .filter(RecurringExpense::paid_by.eq(member.id))
+                .delete()
+                .await?;
+            for recurring in self.recurring_expenses().get().await? {
+                recurring.participants().detach(member).await?;
+                if recurring.participants().count().await? == 0 {
+                    recurring.delete().await?;
+                }
+            }
+
+            Ok(())
+        })
+        .await
     }
 }
 
+/// A household always keeps an owner, and its only member deletes it instead of leaving.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LeaveProblem {
+    OnlyMember,
+    LastOwner,
+}
+
+impl LeaveProblem {
+    /// A translation key (resources/js/i18n/locales).
+    pub fn message(self) -> &'static str {
+        match self {
+            LeaveProblem::OnlyMember => "errors.household.onlyMember",
+            LeaveProblem::LastOwner => "errors.household.lastOwner",
+        }
+    }
+}
+
+/// What a member may do in a household (the `household_user.role` column).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "lowercase")]
+pub enum Role {
+    /// Renames and deletes the household, changes roles, removes members.
+    Owner,
+    #[default]
+    Member,
+}
+
 /// A user's membership in a household (the `household_user` join table).
+/// Kept while the household exists: leaving sets `left_at`.
 #[join_row(table = "household_user")]
 pub struct Membership {
-    /// `owner` or `member`; the database defaults to `member`.
     #[default]
-    pub role: String,
+    pub role: Role,
+    #[default]
+    pub left_at: Option<Timestamp>,
+}
+
+pub struct HouseholdPolicy;
+
+/// Owners manage the household; every member may leave it.
+#[policy]
+impl HouseholdPolicy {
+    pub async fn update(user: &User, household: &Household) -> laravel::Result<Access> {
+        Self::owner(user, household).await
+    }
+
+    pub async fn delete(user: &User, household: &Household) -> laravel::Result<Access> {
+        Self::owner(user, household).await
+    }
+
+    /// Changing a member's role.
+    pub async fn update_member(user: &User, household: &Household) -> laravel::Result<Access> {
+        Self::owner(user, household).await
+    }
+
+    /// Leaving yourself, or removing someone else as an owner.
+    pub async fn remove_member(user: &User, household: &Household, member: &User) -> laravel::Result<Access> {
+        if user.id == member.id {
+            return Ok(Access::allow());
+        }
+
+        Self::owner(user, household).await
+    }
+}
+
+impl HouseholdPolicy {
+    async fn owner(user: &User, household: &Household) -> laravel::Result<Access> {
+        if household.is_owned_by(user).await? {
+            Ok(Access::allow())
+        } else {
+            Ok(Access::deny("errors.household.ownersOnly"))
+        }
+    }
 }
 
 #[factory(Household)]

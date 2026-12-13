@@ -21,7 +21,7 @@ fn two_months_ago() -> laravel::Result<civil::Date> {
 async fn couple() -> laravel::Result<(Household, User, User)> {
     let (household, user) = household_with_member().await?;
     let partner = User::factory().create().await?;
-    household.users().attach(&partner).await?;
+    household.members().attach(&partner).await?;
 
     Ok((household, user, partner))
 }

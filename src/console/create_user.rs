@@ -1,7 +1,7 @@
 use laravel::console::{Console, command};
 use laravel::model::{create, joined};
 
-use crate::models::{Household, Membership, User};
+use crate::models::{Household, Membership, Role, User};
 
 /// Create a user who can log in.
 #[command("user:create")]
@@ -80,10 +80,17 @@ pub async fn create_user(
     console.success(format!("User `{email}` created."));
 
     if let Some(household) = household {
-        let role = if owner { "owner" } else { "member" };
-        household.users().attach((&user, joined!(Membership { role }))).await?;
+        let (role, role_name) = if owner {
+            (Role::Owner, "owner")
+        } else {
+            (Role::Member, "member")
+        };
+        household
+            .members()
+            .attach((&user, joined!(Membership { role })))
+            .await?;
 
-        console.success(format!("`{email}` added to `{}` as {role}.", household.name));
+        console.success(format!("`{email}` added to `{}` as {role_name}.", household.name));
     }
 
     Ok(0)

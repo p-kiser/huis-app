@@ -2,6 +2,7 @@ pub mod expenses;
 pub mod households;
 pub mod items;
 pub mod lists;
+pub mod members;
 pub mod notes;
 pub mod profile;
 pub mod recurring;

@@ -13,24 +13,49 @@ use crate::money::parse_chf;
 use crate::month::Month;
 use crate::recurrence;
 
-/// A member as the expense forms need it: for "paid by" and "who shares".
+/// A member as the expense pages need it: for names in the list, "paid by" and "who shares".
 #[derive(Serialize)]
 pub struct Member {
     pub id: i64,
+    /// Empty for a deleted account.
     pub name: String,
+    /// False for a former member: still named on old expenses, not offered for new ones.
+    pub active: bool,
 }
 
-/// The household's members for the forms.
+/// The household's members, former ones included.
 pub async fn members_of(household: &Household) -> laravel::Result<Vec<Member>> {
     Ok(household
-        .users()
+        .all_members()
+        .joined()
         .get()
         .await?
         .into_iter()
-        .map(|user| Member {
-            id: user.id,
-            name: user.name,
+        .map(|member| Member {
+            id: member.id,
+            active: member.join.left_at.is_none(),
+            name: member.model.name,
         })
+        .collect())
+}
+
+/// Who may pay or share an expense: the active members, and on an existing expense also
+/// the former members already on it (so it can still be corrected).
+async fn eligible(household: &Household, existing: Option<&Expense>) -> laravel::Result<Vec<User>> {
+    let mut on_it = Vec::new();
+    if let Some(expense) = existing {
+        on_it.push(expense.paid_by);
+        on_it.extend(expense.participants().get().await?.iter().map(|user| user.id));
+    }
+
+    Ok(household
+        .all_members()
+        .joined()
+        .get()
+        .await?
+        .into_iter()
+        .filter(|member| member.join.left_at.is_none() || on_it.contains(&member.id))
+        .map(|member| member.model)
         .collect())
 }
 
@@ -156,7 +181,7 @@ pub async fn store(
     household: Household,
     Valid(input): Valid<ExpenseInput>,
 ) -> laravel::Result<Redirect> {
-    let members = household.users().get().await?;
+    let members = eligible(&household, None).await?;
     let (amount, participants) = amount_and_participants(members, &input.amount, input.paid_by, &input.participants)?;
 
     // The expense and its parts are saved together or not at all.
@@ -193,7 +218,7 @@ pub async fn update(
         laravel::abort!(404);
     }
 
-    let members = household.users().get().await?;
+    let members = eligible(&household, Some(&expense)).await?;
     let (amount, participants) = amount_and_participants(members, &input.amount, input.paid_by, &input.participants)?;
 
     db::transaction(async |_| {
@@ -218,8 +243,7 @@ pub async fn store_transfer(
     household: Household,
     Valid(input): Valid<TransferInput>,
 ) -> laravel::Result<Redirect> {
-    let members = household.users().get().await?;
-    let (amount, receiver) = transfer_amount_and_receiver(&input, members)?;
+    let (amount, receiver) = transfer_amount_and_receiver(&input, &household).await?;
     let receiver = [receiver];
 
     db::transaction(async |_| {
@@ -255,8 +279,7 @@ pub async fn update_transfer(
         laravel::abort!(404);
     }
 
-    let members = household.users().get().await?;
-    let (amount, receiver) = transfer_amount_and_receiver(&input, members)?;
+    let (amount, receiver) = transfer_amount_and_receiver(&input, &household).await?;
     let receiver = [receiver];
 
     db::transaction(async |_| {
@@ -332,16 +355,22 @@ pub(crate) fn amount_and_participants(
 }
 
 /// The amount in Rappen and the receiver of a transfer between two different members.
-fn transfer_amount_and_receiver(input: &TransferInput, members: Vec<User>) -> laravel::Result<(i64, User)> {
-    require_members(&members, [input.from, input.to])?;
-    if input.from == input.to {
+/// One of them may be a former member: settling up with someone who left is allowed.
+async fn transfer_amount_and_receiver(input: &TransferInput, household: &Household) -> laravel::Result<(i64, User)> {
+    let members = household.all_members().joined().get().await?;
+    let parties: Vec<_> = members
+        .into_iter()
+        .filter(|member| member.id == input.from || member.id == input.to)
+        .collect();
+    if input.from == input.to || parties.len() != 2 || parties.iter().all(|party| party.join.left_at.is_some()) {
         laravel::abort!(422);
     }
 
-    let receiver = members
+    let receiver = parties
         .into_iter()
-        .find(|member| member.id == input.to)
-        .expect("checked by require_members");
+        .find(|party| party.id == input.to)
+        .expect("one of the two parties")
+        .model;
 
     Ok((validated_amount(&input.amount)?, receiver))
 }

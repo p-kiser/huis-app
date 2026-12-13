@@ -30,6 +30,41 @@
         "changePassword": "غيّر كلمة السر",
         "passwordSaved": "تغيّرت كلمة السر."
     },
+    "household": {
+        "settings": "إدارة البيت",
+        "title": "البيت",
+        "back": "رجوع",
+        "name": "الاسم",
+        "members": "الأعضاء",
+        "you": "إنت",
+        "roles": {
+            "owner": "أدمن",
+            "member": "عضو"
+        },
+        "makeOwner": "خلّيه أدمن",
+        "makeMember": "شيل صلاحيات الأدمن",
+        "remove": "شيل",
+        "leave": "اطلع من البيت",
+        "confirmLeave": "تطلع من «{{household}}»؟",
+        "confirmRemove": "تشيل {{name}} من «{{household}}»؟",
+        "consequences": {
+            "access": "ما في وصول بعد للقوايم والملاحظات والمصاريف.",
+            "owed": "الحساب: إله لسّا {{amount}}. بيضل متل ما هو.",
+            "owes": "الحساب: عليه لسّا {{amount}}. بيضل متل ما هو.",
+            "personalList": "القايمة الشخصية بتنمحى.",
+            "recurring": "المصاريف المتكررة بتنمحى: {{titles}}"
+        },
+        "deleteTitle": "امحي البيت",
+        "deleteHint": "بيمحي كل القوايم والملاحظات والمصاريف للأبد. اكتب الاسم لتأكّد:",
+        "renamed": "انحفظ الاسم.",
+        "deleted": "انمحى البيت.",
+        "left": "طلعت من البيت.",
+        "memberRemoved": "انشال العضو."
+    },
+    "members": {
+        "former": "{{name}} (عضو سابق)",
+        "deletedAccount": "عضو سابق"
+    },
     "themes": {
         "hell": "فاتح",
         "fancy": "فانسي",
@@ -268,6 +303,15 @@
             "passwordMismatch": "كلمتين السر الجداد مش متل بعض.",
             "theme": "هالتصميم مش موجود.",
             "locale": "هاللغة مش موجودة."
+        },
+        "household": {
+            "nameRequired": "اكتب اسم.",
+            "nameTooLong": "بالكتير ١٠٠ حرف.",
+            "confirmName": "الاسم مش مطابق.",
+            "ownersOnly": "هالشي بس للأدمن.",
+            "onlyMember": "إنت العضو الوحيد. امحي البيت بدالها.",
+            "lastOwner": "البيت لازمه أدمن. خلّي حدا تاني أدمن أول.",
+            "role": "هالدور مش موجود."
         }
     }
 }
