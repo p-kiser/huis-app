@@ -1,8 +1,8 @@
-use laravel::db::{AnyTransaction, col};
+use laravel::db::{Transaction, col};
 
 /// Expenses (Splitwise-like): who paid how much, and how it is split.
 /// Amounts are integers in Rappen, never floats.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("expenses", |table| {
             table.id();
