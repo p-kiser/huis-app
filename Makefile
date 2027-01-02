@@ -5,7 +5,7 @@
 COMPOSE := docker compose
 
 .DEFAULT_GOAL := help
-.PHONY: help check dev migrate test lint fmt image db/up db/down db/logs db/psql db/reset
+.PHONY: help check dev demo migrate test lint fmt image db/up db/down db/logs db/psql db/reset
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_/-]+:.*?## ' $(MAKEFILE_LIST) | \
@@ -21,6 +21,10 @@ check: ## Check required tools and versions
 # App
 # --------------------------------------------------------------
 dev: migrate ## Start Postgres, run pending migrations, start app (server, queue worker, Vite)
+	laravel dev
+
+demo: migrate ## Add the demo household (bud.spencer@huis.lu / password), start app
+	laravel db:seed demo
 	laravel dev
 
 migrate: db/up ## Run database migrations

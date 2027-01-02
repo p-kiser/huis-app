@@ -54,7 +54,7 @@ On the server, run the same commands in the app container:
 cd /srv/huis && docker compose exec app /app/huis-app user:create --household sunny-house
 ```
 
-For local development, `laravel db:seed` adds a test user: `test@example.com` / `password` (add it to a household with `household:add-user`).
+For local development, `make demo` adds a household at `/demo` and starts the app: log in as `bud.spencer@huis.lu` or `terence.hill@huis.lu`, password `password`. It skips the household if it exists already; to start over, `make db/reset` first.
 
 ## Documentation
 
