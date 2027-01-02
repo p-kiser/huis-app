@@ -1,4 +1,4 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// Every item belongs to a household. Existing data moves into "Love Castle":
 /// the household is created if there are users but no such household yet,
@@ -6,7 +6,7 @@ use laravel::db::AnyTransaction;
 ///
 /// The column stays nullable here so the running app keeps working; a later
 /// migration makes it NOT NULL once every handler sets it.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("items", |table| {
             table

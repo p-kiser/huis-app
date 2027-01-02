@@ -1,8 +1,8 @@
-use laravel::db::{AnyTransaction, col};
+use laravel::db::{Transaction, col};
 
 /// Recurring expenses (rent, subscriptions): templates from which a daily task
 /// creates the due expenses. Day (and month, for yearly ones) come from `starts_on`.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("recurring_expenses", |table| {
             table.id();

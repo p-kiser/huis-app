@@ -1,9 +1,9 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 /// Everyone an expense, a template or a personal item names must be (or have been) a member
 /// of its household. Memberships are never deleted (`left_at` instead), so former members
 /// stay valid on old expenses; only deleting the household removes them, with its data.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     // Tables with a household_id: composite foreign keys onto household_user's primary key.
     // NO ACTION (the default), not CASCADE: deleting a membership must not delete expenses.
     tx.schema()

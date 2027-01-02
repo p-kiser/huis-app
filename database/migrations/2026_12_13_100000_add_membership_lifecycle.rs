@@ -1,8 +1,8 @@
-use laravel::db::{AnyTransaction, col};
+use laravel::db::{Transaction, col};
 
 /// Members can leave a household and users can delete their account. Neither deletes
 /// rows: expenses keep pointing at former members, so balances and history stay intact.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("household_user", |table| {
             // Set when the member left or was removed; NULL for active members.
